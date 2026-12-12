@@ -1,0 +1,23 @@
+pkgname=selfmc
+pkgver=10.1
+pkgrel=1
+pkgdesc="Simple Minecraft launcher with modloaders, auto-Java and multi-account support"
+arch=('any')
+url="https://github.com/daanilll/SelfMC"
+license=('GPL-3.0-only')
+depends=('java-runtime>=17')
+source=("SelfMC.jar"
+        "selfmc"
+        "selfmc.desktop"
+        "selfmc.svg")
+sha256sums=('SKIP'
+            'SKIP'
+            'SKIP'
+            'SKIP')
+
+package() {
+  install -Dm644 "$srcdir/SelfMC.jar" "$pkgdir/usr/share/java/selfmc/SelfMC.jar"
+  install -Dm755 "$srcdir/selfmc" "$pkgdir/usr/bin/selfmc"
+  install -Dm644 "$srcdir/selfmc.desktop" "$pkgdir/usr/share/applications/selfmc.desktop"
+  install -Dm644 "$srcdir/selfmc.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/selfmc.svg"
+}

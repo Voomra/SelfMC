@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=SelfMC
+Comment=Простой лаунчер Minecraft
+Exec=selfmc
+Icon=selfmc
+Terminal=false
+Categories=Game;Java;
+Keywords=minecraft;launcher;

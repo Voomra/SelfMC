@@ -1,0 +1,38 @@
+# Maintainer: daanilll <https://github.com/daanilll>
+pkgname=selfmc-bin
+pkgver=10.1
+pkgrel=1
+pkgdesc="Simple Minecraft launcher (Java, vanilla + modloaders)"
+arch=('any')
+url="https://github.com/daanilll/SelfMC"
+license=('GPL-3.0-only')
+depends=('java-runtime>=17')
+provides=('selfmc')
+conflicts=('selfmc')
+source=("SelfMC-${pkgver}.jar::https://github.com/daanilll/SelfMC/releases/download/v${pkgver}/SelfMC.jar"
+        "selfmc.svg")
+sha256sums=('3b9eb3ff4c50bf3d76c1ebaa3891d1e4783b3b7d3448a3f0cdaa779ac8fbe138'
+            '7bb1617fd5340c4fb53b3f5ad3551984cbcaf02e893828ac3b3d085bb39af627')
+
+package() {
+  install -Dm644 "$srcdir/SelfMC-${pkgver}.jar" "$pkgdir/usr/share/java/selfmc/SelfMC.jar"
+
+  install -Dm755 /dev/stdin "$pkgdir/usr/bin/selfmc" << 'SH'
+#!/usr/bin/env bash
+exec java -jar /usr/share/java/selfmc/SelfMC.jar "$@"
+SH
+
+  install -Dm644 /dev/stdin "$pkgdir/usr/share/applications/selfmc.desktop" << 'DESKTOP'
+[Desktop Entry]
+Type=Application
+Name=SelfMC
+Comment=Простой лаунчер Minecraft
+Exec=selfmc
+Icon=selfmc
+Terminal=false
+Categories=Game;Java;
+Keywords=minecraft;launcher;
+DESKTOP
+
+  install -Dm644 "$srcdir/selfmc.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/selfmc.svg"
+}

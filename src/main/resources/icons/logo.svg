@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#7B6CFF"/>
+      <stop offset="100%" stop-color="#46D9A3"/>
+    </linearGradient>
+    <linearGradient id="grassTop" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#86D964"/>
+      <stop offset="100%" stop-color="#5FAF3E"/>
+    </linearGradient>
+    <linearGradient id="dirtLeft" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#9A6A48"/>
+      <stop offset="100%" stop-color="#6E452D"/>
+    </linearGradient>
+    <linearGradient id="dirtRight" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#7E5538"/>
+      <stop offset="100%" stop-color="#5A3824"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-10%" width="140%" height="160%">
+      <feDropShadow dx="0" dy="8" stdDeviation="6" flood-color="#000" flood-opacity="0.22"/>
+    </filter>
+  </defs>
+
+  <!-- theme-like background -->
+  <rect x="18" y="18" width="220" height="220" rx="62" fill="url(#bg)"/>
+  <rect x="18" y="18" width="220" height="220" rx="62" fill="none" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="2"/>
+  <ellipse cx="92" cy="78" rx="70" ry="48" fill="#FFFFFF" fill-opacity="0.10"/>
+
+  <!-- Minecraft-like grass block -->
+  <g filter="url(#shadow)">
+    <!-- top -->
+    <polygon points="128,108 176,132 128,156 80,132" fill="url(#grassTop)"/>
+    <!-- left dirt -->
+    <polygon points="80,132 128,156 128,204 80,180" fill="url(#dirtLeft)"/>
+    <!-- right dirt -->
+    <polygon points="176,132 128,156 128,204 176,180" fill="url(#dirtRight)"/>
+
+    <!-- grass hangover pixels -->
+    <rect x="86" y="150" width="8" height="8" fill="#7ED957"/>
+    <rect x="100" y="154" width="8" height="6" fill="#7ED957"/>
+    <rect x="156" y="151" width="8" height="8" fill="#73CC52"/>
+
+    <!-- dirt pixels/details -->
+    <rect x="96" y="170" width="10" height="8" fill="#6A452E" fill-opacity="0.55"/>
+    <rect x="112" y="184" width="8" height="8" fill="#5A3A28" fill-opacity="0.55"/>
+    <rect x="144" y="168" width="10" height="8" fill="#5F3F2B" fill-opacity="0.55"/>
+    <rect x="154" y="186" width="8" height="6" fill="#4F3324" fill-opacity="0.45"/>
+
+    <!-- outlines -->
+    <polygon points="128,108 176,132 128,156 80,132" fill="none" stroke="#F3FFF7" stroke-opacity="0.35" stroke-width="1.5"/>
+    <polyline points="80,132 80,180 128,204 176,180 176,132" fill="none" stroke="#2A1A12" stroke-opacity="0.18" stroke-width="1.8"/>
+    <line x1="128" y1="156" x2="128" y2="204" stroke="#2A1A12" stroke-opacity="0.16" stroke-width="1.8"/>
+  </g>
+
+  <!-- SelfMC text -->
+  <text x="129" y="96" font-family="DejaVu Sans, Arial, sans-serif" font-size="34" font-weight="800" fill="#1E2230" fill-opacity="0.25" text-anchor="middle">SelfMC</text>
+  <text x="128" y="94" font-family="DejaVu Sans, Arial, sans-serif" font-size="34" font-weight="800" fill="#FFFFFF" text-anchor="middle">SelfMC</text>
+
+  <!-- sparkles -->
+  <circle cx="188" cy="72" r="4" fill="#FFFFFF" fill-opacity="0.9"/>
+  <circle cx="202" cy="90" r="2.5" fill="#FFFFFF" fill-opacity="0.7"/>
+</svg>

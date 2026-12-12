@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="420" viewBox="0 0 960 420">
+  <defs>
+    <linearGradient id="sky" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#2A2456;stop-opacity:1" />
+      <stop offset="50%" style="stop-color:#3A2F7A;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#1E6B5A;stop-opacity:1" />
+    </linearGradient>
+    <linearGradient id="glow1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#A78BFA" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#34D399" stop-opacity="0.2"/>
+    </linearGradient>
+    <filter id="blurGlow">
+      <feGaussianBlur stdDeviation="18"/>
+    </filter>
+    <filter id="soft">
+      <feGaussianBlur stdDeviation="2"/>
+    </filter>
+    <linearGradient id="grass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#6EE7A8"/>
+      <stop offset="100%" stop-color="#2F9E72"/>
+    </linearGradient>
+    <linearGradient id="dirt" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#8B6A4B"/>
+      <stop offset="100%" stop-color="#5C3F2A"/>
+    </linearGradient>
+    <linearGradient id="stone" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#A8B0BE"/>
+      <stop offset="100%" stop-color="#6F7683"/>
+    </linearGradient>
+  </defs>
+
+  <!-- background -->
+  <rect width="960" height="420" rx="28" fill="url(#sky)"/>
+  <!-- stars -->
+  <g fill="#FFFFFF">
+    <circle cx="70" cy="60" r="2" opacity="0.9"/><circle cx="150" cy="110" r="1.5" opacity="0.7"/>
+    <circle cx="240" cy="50" r="1.8" opacity="0.8"/><circle cx="420" cy="75" r="1.2" opacity="0.6"/>
+    <circle cx="560" cy="45" r="2.2" opacity="0.9"/><circle cx="690" cy="90" r="1.4" opacity="0.7"/>
+    <circle cx="820" cy="60" r="1.8" opacity="0.8"/><circle cx="890" cy="130" r="1.3" opacity="0.6"/>
+    <circle cx="330" cy="140" r="1.1" opacity="0.5"/><circle cx="760" cy="150" r="1.6" opacity="0.6"/>
+  </g>
+  <!-- glow blobs -->
+  <ellipse cx="720" cy="170" rx="180" ry="120" fill="#7C5CFC" opacity="0.25" filter="url(#blurGlow)"/>
+  <ellipse cx="260" cy="220" rx="160" ry="110" fill="#34D399" opacity="0.20" filter="url(#blurGlow)"/>
+
+  <!-- distant hills -->
+  <path d="M0 300 C120 240, 220 260, 340 230 C460 200, 560 270, 700 240 C800 220, 900 250, 960 230 L960 420 L0 420 Z" fill="#2B3F5E" opacity="0.55"/>
+  <path d="M0 340 C140 300, 260 330, 400 300 C520 270, 640 330, 760 305 C860 285, 920 310, 960 300 L960 420 L0 420 Z" fill="#20344A" opacity="0.65"/>
+
+  <!-- ground blocks (stylized voxel terrain) -->
+  <g transform="translate(0,20)">
+    <!-- row of blocks -->
+    <!-- block helper: draw isometric block at x,y size 60 -->
+    <!-- left side terrain -->
+    <g transform="translate(80,260)">
+      <polygon points="0,0 40,-20 80,0 40,20" fill="url(#grass)"/>
+      <polygon points="0,0 40,20 40,60 0,40" fill="url(#dirt)"/>
+      <polygon points="80,0 40,20 40,60 80,40" fill="#6A4A35"/>
+    </g>
+    <g transform="translate(160,260)">
+      <polygon points="0,0 40,-20 80,0 40,20" fill="url(#grass)"/>
+      <polygon points="0,0 40,20 40,60 0,40" fill="url(#dirt)"/>
+      <polygon points="80,0 40,20 40,60 80,40" fill="#6A4A35"/>
+    </g>
+    <g transform="translate(240,260)">
+      <polygon points="0,0 40,-20 80,0 40,20" fill="url(#grass)"/>
+      <polygon points="0,0 40,20 40,60 0,40" fill="url(#dirt)"/>
+      <polygon points="80,0 40,20 40,60 80,40" fill="#6A4A35"/>
+    </g>
+    <g transform="translate(120,290)">
+      <polygon points="0,0 40,-20 80,0 40,20" fill="url(#grass)"/>
+      <polygon points="0,0 40,20 40,60 0,40" fill="url(#dirt)"/>
+      <polygon points="80,0 40,20 40,60 80,40" fill="#6A4A35"/>
+    </g>
+    <g transform="translate(200,290)">
+      <polygon points="0,0 40,-20 80,0 40,20" fill="url(#grass)"/>
+      <polygon points="0,0 40,20 40,60 0,40" fill="url(#dirt)"/>
+      <polygon points="80,0 40,20 40,60 80,40" fill="#6A4A35"/>
+    </g>
+    <!-- stone blocks right -->
+    <g transform="translate(640,270)">
+      <polygon points="0,0 40,-20 80,0 40,20" fill="#C0C7D2"/>
+      <polygon points="0,0 40,20 40,60 0,40" fill="url(#stone)"/>
+      <polygon points="80,0 40,20 40,60 80,40" fill="#5C6370"/>
+    </g>
+    <g transform="translate(720,270)">
+      <polygon points="0,0 40,-20 80,0 40,20" fill="#C0C7D2"/>
+      <polygon points="0,0 40,20 40,60 0,40" fill="url(#stone)"/>
+      <polygon points="80,0 40,20 40,60 80,40" fill="#5C6370"/>
+    </g>
+    <g transform="translate(680,300)">
+      <polygon points="0,0 40,-20 80,0 40,20" fill="#C0C7D2"/>
+      <polygon points="0,0 40,20 40,60 0,40" fill="url(#stone)"/>
+      <polygon points="80,0 40,20 40,60 80,40" fill="#5C6370"/>
+    </g>
+    <!-- floating accent block -->
+    <g transform="translate(470,150)">
+      <polygon points="0,0 45,-22 90,0 45,22" fill="#A7F3D0"/>
+      <polygon points="0,0 45,22 45,72 0,50" fill="#7C6CF0"/>
+      <polygon points="90,0 45,22 45,72 90,50" fill="#4FD6A3"/>
+      <polygon points="0,0 45,-22 90,0 45,22" fill="none" stroke="rgba(255,255,255,0.5)" stroke-width="1.5"/>
+    </g>
+    <!-- small floating block -->
+    <g transform="translate(590,110)" opacity="0.9">
+      <polygon points="0,0 28,-14 56,0 28,14" fill="#C4B5FD"/>
+      <polygon points="0,0 28,14 28,44 0,30" fill="#8B7CFF"/>
+      <polygon points="56,0 28,14 28,44 56,30" fill="#6EE7B7"/>
+    </g>
+  </g>
+
+  <!-- Title text -->
+  <text x="480" y="150" font-family="Georgia, 'DejaVu Serif', serif" font-size="72" font-weight="700" fill="#FFFFFF" text-anchor="middle">SelfMC</text>
+  <text x="480" y="192" font-family="Georgia, 'DejaVu Sans', sans-serif" font-size="22" fill="#D9E6FF" text-anchor="middle" opacity="0.92">Твой личный лаунчер Minecraft</text>
+  <!-- pill badges -->
+  <g font-family="DejaVu Sans, sans-serif" font-size="14" fill="#EAFBF5" text-anchor="middle">
+    <rect x="290" y="215" rx="16" ry="16" width="110" height="32" fill="rgba(255,255,255,0.12)" stroke="rgba(255,255,255,0.25)"/>
+    <text x="345" y="236">Vanilla</text>
+    <rect x="410" y="215" rx="16" ry="16" width="140" height="32" fill="rgba(255,255,255,0.12)" stroke="rgba(255,255,255,0.25)"/>
+    <text x="480" y="236">Модлоадеры</text>
+    <rect x="560" y="215" rx="16" ry="16" width="110" height="32" fill="rgba(255,255,255,0.12)" stroke="rgba(255,255,255,0.25)"/>
+    <text x="615" y="236">Просто</text>
+  </g>
+</svg>

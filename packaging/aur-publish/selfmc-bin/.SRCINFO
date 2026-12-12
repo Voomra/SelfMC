@@ -1,0 +1,16 @@
+pkgbase = selfmc-bin
+	pkgdesc = Simple Minecraft launcher (Java, vanilla + modloaders)
+	pkgver = 10.1
+	pkgrel = 1
+	url = https://github.com/daanilll/SelfMC
+	arch = any
+	license = GPL-3.0-only
+	depends = java-runtime>=17
+	provides = selfmc
+	conflicts = selfmc
+	source = SelfMC-10.1.jar::https://github.com/daanilll/SelfMC/releases/download/v10.1/SelfMC.jar
+	source = selfmc.svg
+	sha256sums = 3b9eb3ff4c50bf3d76c1ebaa3891d1e4783b3b7d3448a3f0cdaa779ac8fbe138
+	sha256sums = 7bb1617fd5340c4fb53b3f5ad3551984cbcaf02e893828ac3b3d085bb39af627
+
+pkgname = selfmc-bin
