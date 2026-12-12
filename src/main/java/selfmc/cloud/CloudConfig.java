@@ -20,7 +20,7 @@ public final class CloudConfig {
     private static final String DEFAULT_FIREBASE_WEB_API_KEY = "AIzaSyBG78vVDruom_H1XXUGUgEDaaYGG6Ek1ls";
     private static final String DEFAULT_FIREBASE_DB_URL = "https://selfmc-cloud-default-rtdb.europe-west1.firebasedatabase.app";
     private static final String DEFAULT_GOOGLE_CLIENT_ID = "21729976664-0h9d2tu3sleba45nv0fvmab0iopksjno.apps.googleusercontent.com";
-    private static final String DEFAULT_GOOGLE_CLIENT_SECRET = """";
+    private static final String DEFAULT_GOOGLE_CLIENT_SECRET = "";
 
     private CloudConfig() {}
 
