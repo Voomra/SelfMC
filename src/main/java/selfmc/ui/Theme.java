@@ -27,47 +27,49 @@ public final class Theme {
 
     public static class ThemeProfile {
         public final String id;
-        public final String name;
-        public final String description;
+        private final String nameKey;
+        private final String descKey;
         public final Color bg, sidebar, sidebarHover, sidebarActive, card, cardHover, cardBorder, accent, accent2, text, muted, input, scroll;
-        public ThemeProfile(String id, String name, String description,
+        public ThemeProfile(String id, String nameKey, String descKey,
                             Color bg, Color sidebar, Color sidebarHover, Color sidebarActive,
                             Color card, Color cardHover, Color cardBorder,
                             Color accent, Color accent2, Color text, Color muted, Color input, Color scroll) {
-            this.id=id; this.name=name; this.description=description;
+            this.id=id; this.nameKey=nameKey; this.descKey=descKey;
             this.bg=bg; this.sidebar=sidebar; this.sidebarHover=sidebarHover; this.sidebarActive=sidebarActive;
             this.card=card; this.cardHover=cardHover; this.cardBorder=cardBorder;
             this.accent=accent; this.accent2=accent2; this.text=text; this.muted=muted; this.input=input; this.scroll=scroll;
         }
+        public String name() { return selfmc.i18n.I18n.s(nameKey); }
+        public String description() { return selfmc.i18n.I18n.s(descKey); }
     }
 
     public static final java.util.List<ThemeProfile> THEMES = java.util.List.of(
-            new ThemeProfile("violet", "Фиолетовая ночь", "Классическая тёмная тема SelfMC",
+            new ThemeProfile("violet", "theme.violet.name", "theme.violet.desc",
                     new Color(0x15,0x18,0x21), new Color(0x11,0x14,0x1C), new Color(0x1E,0x23,0x31), new Color(0x2A,0x2F,0x45),
                     new Color(0x1C,0x20,0x30), new Color(0x23,0x28,0x3A), new Color(0x2E,0x35,0x48),
                     new Color(0x7C,0x6C,0xF0), new Color(0x4F,0xD6,0xA3), new Color(0xE8,0xEC,0xF3), new Color(0x9A,0xA3,0xB2),
                     new Color(0x16,0x19,0x24), new Color(0x3A,0x42,0x58)),
-            new ThemeProfile("emerald", "Изумрудный лес", "Спокойная зелёная тема",
+            new ThemeProfile("emerald", "theme.emerald.name", "theme.emerald.desc",
                     new Color(0x12,0x1A,0x17), new Color(0x0E,0x16,0x13), new Color(0x1A,0x2A,0x22), new Color(0x1F,0x3A,0x2D),
                     new Color(0x17,0x24,0x1F), new Color(0x1E,0x30,0x28), new Color(0x2A,0x45,0x38),
                     new Color(0x34,0xD3,0x99), new Color(0x7C,0xE7,0xA8), new Color(0xE8,0xF5,0xEE), new Color(0x93,0xB3,0xA2),
                     new Color(0x12,0x1D,0x18), new Color(0x35,0x5A,0x48)),
-            new ThemeProfile("ocean", "Океан", "Глубокая синяя тема",
+            new ThemeProfile("ocean", "theme.ocean.name", "theme.ocean.desc",
                     new Color(0x10,0x18,0x24), new Color(0x0C,0x13,0x1D), new Color(0x18,0x26,0x38), new Color(0x1D,0x33,0x4D),
                     new Color(0x15,0x20,0x30), new Color(0x1C,0x2B,0x40), new Color(0x2A,0x3F,0x5C),
                     new Color(0x4D,0xA3,0xFF), new Color(0x5C,0xE1,0xE6), new Color(0xE8,0xF1,0xFA), new Color(0x96,0xA9,0xC2),
                     new Color(0x12,0x1B,0x2A), new Color(0x35,0x4F,0x73)),
-            new ThemeProfile("sunset", "Закат", "Тёплая янтарная тема",
+            new ThemeProfile("sunset", "theme.sunset.name", "theme.sunset.desc",
                     new Color(0x1C,0x16,0x14), new Color(0x18,0x12,0x10), new Color(0x2A,0x20,0x1C), new Color(0x3A,0x28,0x20),
                     new Color(0x24,0x1C,0x19), new Color(0x30,0x25,0x20), new Color(0x4A,0x38,0x2E),
                     new Color(0xF0,0xA0,0x5A), new Color(0xFF,0xCC,0x7A), new Color(0xF7,0xF0,0xE8), new Color(0xC0,0xA8,0x96),
                     new Color(0x1E,0x17,0x14), new Color(0x5A,0x44,0x36)),
-            new ThemeProfile("rose", "Розовый неон", "Яркая контрастная тема",
+            new ThemeProfile("rose", "theme.rose.name", "theme.rose.desc",
                     new Color(0x1A,0x14,0x1C), new Color(0x15,0x10,0x17), new Color(0x28,0x1E,0x2C), new Color(0x38,0x24,0x3E),
                     new Color(0x22,0x1A,0x26), new Color(0x2D,0x22,0x33), new Color(0x4A,0x35,0x52),
                     new Color(0xF0,0x6C, 0xB0), new Color(0xB0,0x7C,0xFF), new Color(0xF8,0xEC,0xF5), new Color(0xC0,0xA0,0xBE),
                     new Color(0x1C,0x15,0x20), new Color(0x5A,0x3E,0x62)),
-            new ThemeProfile("matrix", "Матрица", "Зелёная хакерская тема с бегущим текстом",
+            new ThemeProfile("matrix", "theme.matrix.name", "theme.matrix.desc",
                     new Color(0x06,0x10,0x08), new Color(0x04,0x0C,0x06), new Color(0x0E,0x22,0x12), new Color(0x12,0x2E,0x18),
                     new Color(0x0A,0x18,0x0D), new Color(0x10,0x24,0x14), new Color(0x1E,0x4A,0x28),
                     new Color(0x00,0xE6,0x76), new Color(0x7C,0xFF, 0x7C), new Color(0xD8,0xFF,0xE2), new Color(0x7F,0xB8,0x8E),

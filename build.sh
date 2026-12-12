@@ -14,7 +14,7 @@ cat > build/manifest.mf << 'MF'
 Manifest-Version: 1.0
 Main-Class: selfmc.Main
 Implementation-Title: SelfMC
-Implementation-Version: 10.1
+Implementation-Version: 11.0_BETA
 
 MF
 

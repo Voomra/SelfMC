@@ -1,5 +1,6 @@
 package selfmc.service;
 
+import selfmc.i18n.I18n;
 import selfmc.model.Account;
 import selfmc.model.AppConfig;
 import selfmc.util.FileUtil;
@@ -39,16 +40,16 @@ public class LaunchService {
         Path versionDir = versionsDir.resolve(versionId);
         Path versionJson = versionDir.resolve(versionId + ".json");
         if (!Files.exists(versionJson)) {
-            throw new IOException("Версия не найдена, прости >_< " + versionJson + "\nСначала установи версию, пожалуйста");
+            throw new IOException(I18n.f("svc.version_not_found", versionJson));
         }
 
-        log.accept("Читаю профиль версии...");
+        log.accept(I18n.s("svc.reading_profile"));
         Map<String, Object> version = loadMergedVersion(versionJson, versionsDir);
-        if (cancel.getAsBoolean()) throw new InterruptedException("Запуск отменён пользователем.");
+        if (cancel.getAsBoolean()) throw new InterruptedException(I18n.s("svc.launch_cancelled"));
 
-        log.accept("Проверяю библиотеки...");
+        log.accept(I18n.s("svc.checking_libs"));
         List<Path> classpath = ensureLibraries(version, gameDir, log, cancel);
-        if (cancel.getAsBoolean()) throw new InterruptedException("Запуск отменён пользователем.");
+        if (cancel.getAsBoolean()) throw new InterruptedException(I18n.s("svc.launch_cancelled"));
 
         // client jar
         String jarId = Json.getStr(version, "jar");
@@ -61,21 +62,21 @@ public class LaunchService {
         Path nativesDir = versionDir.resolve("natives");
         FileUtil.ensureDir(nativesDir);
         extractNatives(version, gameDir, nativesDir, log, cancel);
-        if (cancel.getAsBoolean()) throw new InterruptedException("Запуск отменён пользователем.");
+        if (cancel.getAsBoolean()) throw new InterruptedException(I18n.s("svc.launch_cancelled"));
 
         // assets
-        log.accept("Проверяю ассеты...");
+        log.accept(I18n.s("svc.checking_assets"));
         ensureAssets(version, gameDir, log, progress, cancel);
-        if (cancel.getAsBoolean()) throw new InterruptedException("Запуск отменён пользователем.");
+        if (cancel.getAsBoolean()) throw new InterruptedException(I18n.s("svc.launch_cancelled"));
 
         // build command
         Account account = config.getSelectedAccount();
-        if (account == null) throw new IOException("Нет выбранного аккаунта. Добавьте аккаунт во вкладке «Аккаунты».");
+        if (account == null) throw new IOException(I18n.s("svc.no_account"));
 
         Map<String, String> vars = buildVars(config, version, gameDir, nativesDir, classpath, account, versionId);
         List<String> command = buildCommand(version, javaPath, vars, config);
 
-        log.accept("Запуск Minecraft " + versionId + "...");
+        log.accept(I18n.f("svc.starting_mc", versionId));
         log.accept("Java: " + javaPath);
 
         ProcessBuilder pb = new ProcessBuilder(command);
@@ -90,16 +91,16 @@ public class LaunchService {
     @SuppressWarnings("unchecked")
     private Map<String, Object> loadMergedVersion(Path versionJson, Path versionsDir) throws Exception {
         Map<String, Object> v = Json.obj(Json.parse(FileUtil.readString(versionJson)));
-        if (v == null) throw new IOException("Некорректный JSON версии");
+        if (v == null) throw new IOException(I18n.s("svc.bad_version_json"));
         String inherits = Json.getStr(v, "inheritsFrom");
         if (inherits == null || inherits.isBlank()) return v;
 
         Path parentJson = versionsDir.resolve(inherits).resolve(inherits + ".json");
         if (!Files.exists(parentJson)) {
-            throw new IOException("Родительская версия не найдена: " + inherits + ". Установите её сначала.");
+            throw new IOException(I18n.f("svc.parent_not_found", inherits));
         }
         Map<String, Object> parent = Json.obj(Json.parse(FileUtil.readString(parentJson)));
-        if (parent == null) throw new IOException("Некорректный JSON родительской версии");
+        if (parent == null) throw new IOException(I18n.s("svc.bad_parent_json"));
         return merge(parent, v);
     }
 
@@ -151,7 +152,7 @@ public class LaunchService {
         if (libs == null) return result;
         Path libsDir = gameDir.resolve("libraries");
         for (Object o : libs) {
-            if (cancel.getAsBoolean()) throw new InterruptedException("Запуск отменён пользователем.");
+            if (cancel.getAsBoolean()) throw new InterruptedException(I18n.s("svc.launch_cancelled"));
             Map<String, Object> lib = Json.obj(o);
             if (lib == null) continue;
             if (!rulesAllow(Json.arr(lib.get("rules")))) continue;
@@ -168,7 +169,7 @@ public class LaunchService {
                         Path p = libsDir.resolve(path);
                         if (!isValid(p, sha1)) {
                             if (url != null && !url.isBlank()) {
-                                log.accept("Скачиваю библиотеку : " + p.getFileName());
+                                log.accept(I18n.f("svc.downloading_lib", p.getFileName()));
                                 download.downloadToFile(url, p, null, cancel);
                             }
                         }
@@ -189,7 +190,7 @@ public class LaunchService {
                                 Path p = libsDir.resolve(path);
                                 if (!isValid(p, sha1)) {
                                     if (url != null && !url.isBlank()) {
-                                        log.accept("Скачиваю native: " + p.getFileName());
+                                        log.accept(I18n.f("svc.downloading_native", p.getFileName()));
                                         download.downloadToFile(url, p, null, cancel);
                                     }
                                 }
@@ -208,8 +209,8 @@ public class LaunchService {
                         String url = baseUrl;
                         if (!url.endsWith("/")) url += "/";
                         url += mavenPath(name);
-                        log.accept("Скачиваю библиотеку : " + p.getFileName());
-                        try { download.downloadToFile(url, p, null, cancel); } catch (Exception e) { log.accept("  не удалось: " + e.getMessage()); }
+                        log.accept(I18n.f("svc.downloading_lib", p.getFileName()));
+                        try { download.downloadToFile(url, p, null, cancel); } catch (Exception e) { log.accept(I18n.f("svc.download_failed", e.getMessage())); }
                     }
                     if (Files.exists(p)) result.add(p);
                 }
@@ -247,7 +248,7 @@ public class LaunchService {
         if (libs == null) return;
         Path libsDir = gameDir.resolve("libraries");
         for (Object o : libs) {
-            if (cancel.getAsBoolean()) throw new InterruptedException("Запуск отменён пользователем.");
+            if (cancel.getAsBoolean()) throw new InterruptedException(I18n.s("svc.launch_cancelled"));
             Map<String, Object> lib = Json.obj(o);
             if (lib == null) continue;
             if (!rulesAllow(Json.arr(lib.get("rules")))) continue;
@@ -296,15 +297,15 @@ public class LaunchService {
         if (Files.exists(clientJar) && clientJar.toFile().length() > 0) return;
         Map<String, Object> downloads = Json.obj(version.get("downloads"));
         if (downloads == null) {
-            log.accept("В профиле нет ссылки на client.jar. Если это модлоадер, возможно нужен установщик.");
+            log.accept(I18n.s("svc.no_client_url"));
             return;
         }
         Map<String, Object> client = Json.obj(downloads.get("client"));
         if (client == null) return;
         String url = Json.getStr(client, "url");
         if (url == null) return;
-        if (cancel.getAsBoolean()) throw new InterruptedException("Запуск отменён пользователем.");
-        log.accept("Скачиваю клиент Minecraft (почти готово) " + jarId + "...");
+        if (cancel.getAsBoolean()) throw new InterruptedException(I18n.s("svc.launch_cancelled"));
+        log.accept(I18n.f("svc.downloading_client", jarId));
         download.downloadToFile(url, clientJar, null, cancel);
     }
 
@@ -313,7 +314,7 @@ public class LaunchService {
         Map<String, Object> assetIndex = Json.obj(version.get("assetIndex"));
         if (assetIndex == null) {
             // legacy versions may have "assets" string only
-            log.accept("Индекс ассетов не найден, пропускаю.");
+            log.accept(I18n.s("svc.assets_index_missing"));
             return;
         }
         String id = Json.getStr(assetIndex, "id");
@@ -322,8 +323,8 @@ public class LaunchService {
         Path indexesDir = gameDir.resolve("assets/indexes");
         Path indexFile = indexesDir.resolve(id + ".json");
         if (!Files.exists(indexFile)) {
-            if (cancel.getAsBoolean()) throw new InterruptedException("Запуск отменён пользователем.");
-            log.accept("Скачиваю индекс ассетов " + id + "...");
+            if (cancel.getAsBoolean()) throw new InterruptedException(I18n.s("svc.launch_cancelled"));
+            log.accept(I18n.f("svc.downloading_assets_index", id));
             download.downloadToFile(url, indexFile, null, cancel);
         }
         Map<String, Object> idx = Json.obj(Json.parse(FileUtil.readString(indexFile)));
@@ -335,7 +336,7 @@ public class LaunchService {
         int downloaded = 0;
         progress.accept(0, total);
         for (Map.Entry<String, Object> e : objects.entrySet()) {
-            if (cancel.getAsBoolean()) throw new InterruptedException("Запуск отменён пользователем.");
+            if (cancel.getAsBoolean()) throw new InterruptedException(I18n.s("svc.launch_cancelled"));
             Map<String, Object> obj = Json.obj(e.getValue());
             if (obj == null) { done++; continue; }
             String hash = Json.getStr(obj, "hash");
@@ -348,10 +349,10 @@ public class LaunchService {
                     download.downloadToFile(objUrl, target, null, cancel);
                     downloaded++;
                 } catch (Exception ex) {
-                    if (cancel.getAsBoolean()) throw new InterruptedException("Запуск отменён пользователем.");
+                    if (cancel.getAsBoolean()) throw new InterruptedException(I18n.s("svc.launch_cancelled"));
                     // try once more
                     try { download.downloadToFile(objUrl, target, null, cancel); downloaded++; } catch (Exception ignored2) {
-                        if (cancel.getAsBoolean()) throw new InterruptedException("Запуск отменён пользователем.");
+                        if (cancel.getAsBoolean()) throw new InterruptedException(I18n.s("svc.launch_cancelled"));
                     }
                 }
             }
@@ -359,9 +360,9 @@ public class LaunchService {
             if (done % 50 == 0 || done == total) {
                 progress.accept(done, total);
             }
-            if (done % 200 == 0) log.accept("Ассеты: " + done + "/" + total + " (скачано " + downloaded + ")");
+            if (done % 200 == 0) log.accept(I18n.f("svc.assets_progress", done, total, downloaded));
         }
-        log.accept("Ассеты готовы! ^_^ " + done + "/" + total + " (скачано " + downloaded + ")");
+        log.accept(I18n.f("svc.assets_done", done, total, downloaded));
         progress.accept(total, total);
     }
 

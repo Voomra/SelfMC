@@ -1,5 +1,6 @@
 package selfmc.ui;
 
+import selfmc.i18n.I18n;
 import selfmc.model.AppConfig;
 import selfmc.service.DownloadService;
 import selfmc.service.UpdateService;
@@ -16,9 +17,9 @@ public class UpdatesPanel extends JPanel {
     private final AppConfig config;
     private final UpdateService updateService = new UpdateService(new DownloadService());
 
-    private final JLabel status = Theme.label("Нажми «Проверить обновления», пожалуйста", 13f, Theme.MUTED);
+    private final JLabel status = Theme.label(I18n.s("updates.prompt"), 13f, Theme.MUTED);
     private final JPanel resultPanel = new JPanel();
-    private final JCheckBox betaBox = new JCheckBox("Показывать бета-версии (vX.X.X_BETA)");
+    private final JCheckBox betaBox = new JCheckBox(I18n.s("updates.beta_checkbox"));
     private final JProgressBar progress = new JProgressBar(0, 100);
 
     public UpdatesPanel(AppConfig config) {
@@ -30,9 +31,9 @@ public class UpdatesPanel extends JPanel {
         JPanel header = new JPanel();
         header.setOpaque(false);
         header.setLayout(new BoxLayout(header, BoxLayout.Y_AXIS));
-        JLabel title = Theme.title("Обновления", 28f);
+        JLabel title = Theme.title(I18n.s("updates.title"), 28f);
         title.setAlignmentX(Component.LEFT_ALIGNMENT);
-        JLabel sub = Theme.label("SelfMC проверяет релизы на GitHub и может скачать обновление (.pkg.tar.zst) самостоятельно. Мы стараемся для тебя!", 14f, Theme.MUTED);
+        JLabel sub = Theme.label(I18n.s("updates.subtitle"), 14f, Theme.MUTED);
         sub.setAlignmentX(Component.LEFT_ALIGNMENT);
         header.add(title); header.add(Box.createVerticalStrut(6)); header.add(sub);
         header.add(Box.createVerticalStrut(14));
@@ -43,9 +44,9 @@ public class UpdatesPanel extends JPanel {
         topCard.setAlignmentX(Component.LEFT_ALIGNMENT);
         topCard.setMaximumSize(new Dimension(Integer.MAX_VALUE, 170));
 
-        JLabel cur = Theme.label("Текущая версия: v" + UpdateService.CURRENT_VERSION + " :3", 15f, Theme.TEXT);
+        JLabel cur = Theme.label(I18n.s("updates.current") + UpdateService.CURRENT_VERSION, 15f, Theme.TEXT);
         cur.setAlignmentX(Component.LEFT_ALIGNMENT);
-        JLabel repo = Theme.label("Источник (наш любимый репозиторий): https://github.com/" + UpdateService.REPO + "/releases", 12f, Theme.MUTED);
+        JLabel repo = Theme.label(I18n.s("updates.source") + UpdateService.REPO + "/releases", 12f, Theme.MUTED);
         repo.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         betaBox.setOpaque(false);
@@ -59,9 +60,9 @@ public class UpdatesPanel extends JPanel {
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         actions.setOpaque(false);
         actions.setAlignmentX(Component.LEFT_ALIGNMENT);
-        JButton checkBtn = Theme.primaryButton("Проверить обновления :3");
+        JButton checkBtn = Theme.primaryButton(I18n.s("updates.check"));
         checkBtn.addActionListener(e -> checkUpdates());
-        JButton openRepo = Theme.secondaryButton("Открыть релизы");
+        JButton openRepo = Theme.secondaryButton(I18n.s("updates.open_releases"));
         openRepo.addActionListener(e -> openUrl("https://github.com/" + UpdateService.REPO + "/releases"));
         actions.add(checkBtn);
         actions.add(openRepo);
@@ -103,7 +104,7 @@ public class UpdatesPanel extends JPanel {
     }
 
     private void checkUpdates() {
-        status.setText("Проверяю обновления на GitHub... секундочку...");
+        status.setText(I18n.s("updates.checking"));
         resultPanel.removeAll();
         resultPanel.revalidate(); resultPanel.repaint();
         Thread t = new Thread(() -> {
@@ -119,15 +120,15 @@ public class UpdatesPanel extends JPanel {
         ReleaseInfo updateToAnnounce = null;
         ReleaseInfo relevant = null;
         if (r.error != null) {
-            status.setText("Ошибка проверки :( " + r.error);
-            resultPanel.add(infoBox("Не удалось проверить обновления >_<", r.error + "\n\nПроверьте интернет или откройте страницу релизов вручную.", Theme.DANGER));
+            status.setText(I18n.s("updates.error") + r.error);
+            resultPanel.add(infoBox(I18n.s("updates.check_failed_title"), r.error + "\n\n" + I18n.s("updates.check_failed_text"), Theme.DANGER));
         } else {
-            status.setText("Проверка завершена! ^_^");
+            status.setText(I18n.s("updates.done"));
             if (r.latestStable == null && r.latestBeta == null) {
-                resultPanel.add(infoBox("Подходящих релизов не найдено :3", "На GitHub нет релизов с файлом .pkg.tar.zst. Когда появится релиз с тегом vX.X.X или vX.X.X_BETA и прикреплённым .pkg.tar.zst, он будет показан здесь.", Theme.MUTED));
+                resultPanel.add(infoBox(I18n.s("updates.not_found_title"), I18n.s("updates.not_found_text"), Theme.MUTED));
             }
             if (r.latestStable != null) {
-                resultPanel.add(releaseCard("Стабильная версия", r.latestStable, false));
+                resultPanel.add(releaseCard(I18n.s("updates.stable"), r.latestStable, false));
                 resultPanel.add(Box.createVerticalStrut(10));
                 relevant = r.latestStable;
                 if (UpdateService.isUpdateAvailable(UpdateService.CURRENT_VERSION, r.latestStable.version)) {
@@ -135,7 +136,7 @@ public class UpdatesPanel extends JPanel {
                 }
             }
             if (betaBox.isSelected() && r.latestBeta != null) {
-                resultPanel.add(releaseCard("Бета-версия", r.latestBeta, true));
+                resultPanel.add(releaseCard(I18n.s("updates.beta"), r.latestBeta, true));
                 resultPanel.add(Box.createVerticalStrut(10));
                 if (relevant == null || UpdateService.compareVersions(r.latestBeta.version, relevant.version) > 0) {
                     relevant = r.latestBeta;
@@ -147,13 +148,13 @@ public class UpdatesPanel extends JPanel {
                 }
             }
             if (!betaBox.isSelected()) {
-                resultPanel.add(infoBox("Бета-версии скрыты :3", "Включи галочку «Показывать бета-версии», чтобы видеть теги вида vX.X.X_BETA ^_^", Theme.ACCENT));
+                resultPanel.add(infoBox(I18n.s("updates.hidden_beta_title"), I18n.s("updates.hidden_beta_text"), Theme.ACCENT));
             }
 
             if (updateToAnnounce == null && relevant != null) {
                 resultPanel.add(Box.createVerticalStrut(10), 0);
-                resultPanel.add(infoBox("У вас актуальная версия! ^_^", "Установлена версия v" + UpdateService.CURRENT_VERSION + ", а на GitHub актуальная: " + relevant.displayVersion() + ".", Theme.ACCENT_2));
-                status.setText("У вас актуальная версия! ^_^");
+                resultPanel.add(infoBox(I18n.s("updates.up_to_date_title"), I18n.f("updates.up_to_date_text", UpdateService.CURRENT_VERSION, relevant.displayVersion()), Theme.ACCENT_2));
+                status.setText(I18n.s("updates.up_to_date_title"));
             }
         }
         resultPanel.revalidate(); resultPanel.repaint();
@@ -161,10 +162,8 @@ public class UpdatesPanel extends JPanel {
         if (updateToAnnounce != null) {
             ReleaseInfo rel = updateToAnnounce;
             boolean beta = rel.prerelease || UpdateService.isBetaTag(rel.tag);
-            String msg = "Найден" + (beta ? " бета-релиз" : " стабильный релиз") + " SelfMC: " + rel.displayVersion() + "\n"
-                    + "Текущая версия: v" + UpdateService.CURRENT_VERSION + "\n\n"
-                    + "Скачать .pkg.tar.zst сейчас?";
-            int yn = JOptionPane.showConfirmDialog(this, msg, "Найдено обновление :3", JOptionPane.YES_NO_OPTION, JOptionPane.INFORMATION_MESSAGE);
+            String msg = I18n.f("updates.available_msg", (beta ? I18n.s("updates.beta_word") : I18n.s("updates.stable_word")), rel.displayVersion(), UpdateService.CURRENT_VERSION);
+            int yn = JOptionPane.showConfirmDialog(this, msg, I18n.s("updates.available_dialog_title"), JOptionPane.YES_NO_OPTION, JOptionPane.INFORMATION_MESSAGE);
             if (yn == JOptionPane.YES_OPTION) {
                 downloadRelease(rel);
             }
@@ -179,12 +178,12 @@ public class UpdatesPanel extends JPanel {
         card.setAlignmentX(Component.LEFT_ALIGNMENT);
         card.setMaximumSize(new Dimension(Integer.MAX_VALUE, 220));
 
-        JLabel t = Theme.title(label + ": " + rel.displayVersion() + (newer ? "  (доступно обновление! :3)" : "  (у тебя актуальная/новее) ^_^"), 16f);
+        JLabel t = Theme.title(label + ": " + rel.displayVersion() + (newer ? I18n.s("updates.available_badge") : I18n.s("updates.current_badge")), 16f);
         t.setAlignmentX(Component.LEFT_ALIGNMENT);
-        JLabel meta = Theme.label((beta ? "Pre-release" : "Release") + (rel.publishedAt != null ? " • " + rel.publishedAt : "") + (rel.assetName != null ? " • " + rel.assetName : " • asset .pkg.tar.zst не найден"), 12f, Theme.MUTED);
+        JLabel meta = Theme.label((beta ? "Pre-release" : "Release") + (rel.publishedAt != null ? " • " + rel.publishedAt : "") + (rel.assetName != null ? " • " + rel.assetName : I18n.s("updates.asset_missing")), 12f, Theme.MUTED);
         meta.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        JTextArea body = new JTextArea(rel.body == null || rel.body.isBlank() ? "(без описания, но релиз всё равно хороший!) :3" : rel.body);
+        JTextArea body = new JTextArea(rel.body == null || rel.body.isBlank() ? I18n.s("updates.no_desc") : rel.body);
         body.setEditable(false); body.setOpaque(false); body.setLineWrap(true); body.setWrapStyleWord(true);
         body.setFont(Theme.font(13f)); body.setForeground(new Color(210, 218, 228));
         body.setBorder(new EmptyBorder(8,0,8,0));
@@ -195,12 +194,12 @@ public class UpdatesPanel extends JPanel {
         actions.setOpaque(false);
         actions.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        JButton download = Theme.primaryButton("Скачать обновление :3");
+        JButton download = Theme.primaryButton(I18n.s("updates.download"));
         download.setEnabled(rel.assetUrl != null && !rel.assetUrl.isBlank());
         download.addActionListener(e -> downloadRelease(rel));
         actions.add(download);
 
-        JButton page = Theme.secondaryButton("Страница релиза ^_^");
+        JButton page = Theme.secondaryButton(I18n.s("updates.release_page"));
         page.setEnabled(rel.htmlUrl != null);
         page.addActionListener(e -> openUrl(rel.htmlUrl));
         actions.add(page);
@@ -238,7 +237,7 @@ public class UpdatesPanel extends JPanel {
         boolean beta = rel.prerelease || UpdateService.isBetaTag(rel.tag);
         progress.setVisible(true);
         progress.setValue(0);
-        status.setText("Скачиваю с заботой " + rel.assetName + "...");
+        status.setText(I18n.s("updates.download") + " • " + rel.assetName + "...");
         Thread t = new Thread(() -> {
             try {
                 new DownloadService().downloadToFile(rel.assetUrl, target, p -> {
@@ -248,14 +247,14 @@ public class UpdatesPanel extends JPanel {
                 SwingUtilities.invokeLater(() -> {
                     progress.setValue(100);
                     progress.setString("100%");
-                    status.setText("Обновление скачано! : " + target);
+                    status.setText(I18n.s("updates.downloaded_status") + target);
                     showInstallOptions(target, beta);
                 });
             } catch (Exception e) {
                 SwingUtilities.invokeLater(() -> {
                     progress.setVisible(false);
-                    status.setText("Ошибка скачивания >_< " + e.getMessage());
-                    JOptionPane.showMessageDialog(this, "Не удалось скачать обновление, прости >_<\n" + e.getMessage(), "Обновление", JOptionPane.ERROR_MESSAGE);
+                    status.setText(I18n.s("updates.download_error") + e.getMessage());
+                    JOptionPane.showMessageDialog(this, I18n.s("updates.download_error") + "\n" + e.getMessage(), "SelfMC", JOptionPane.ERROR_MESSAGE);
                 });
             }
         }, "selfmc-update-download");
@@ -265,25 +264,24 @@ public class UpdatesPanel extends JPanel {
 
     private void showInstallOptions(Path pkg, boolean beta) {
         int choice = JOptionPane.showConfirmDialog(this,
-                "Файл обновления скачан:\n" + pkg + "\n\nУстановить эту версию сейчас?"
-                        + (beta ? "\n\nЭто бета-версия: перед установкой будут два предупреждения." : ""),
-                "Установить обновление? :3", JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE);
+                I18n.f("updates.install_prompt", pkg) + (beta ? I18n.s("updates.install_prompt_beta") : ""),
+                I18n.s("updates.install_title"), JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE);
         if (choice == JOptionPane.YES_OPTION) {
             installWithPacman(pkg, beta);
         } else {
-            status.setText("Обновление скачано, но не установлено: " + pkg);
+            status.setText(I18n.s("updates.install_not_done") + pkg);
         }
     }
 
     private void installWithPacman(Path pkg, boolean beta) {
         if (beta) {
             int w1 = JOptionPane.showConfirmDialog(this,
-                    "Ты собираешься установить БЕТА-обновление SelfMC.\nБета может содержать баги. Продолжить?",
-                    "Бета-предупреждение 1/2", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+                    I18n.s("updates.beta_warn1"),
+                    I18n.s("updates.beta_warn1_title"), JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
             if (w1 != JOptionPane.YES_OPTION) return;
             int w2 = JOptionPane.showConfirmDialog(this,
-                    "Точно установить бета-версию?\nЕсли что-то пойдёт не так, можно будет установить стабильный релиз вручную.",
-                    "Бета-предупреждение 2/2", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+                    I18n.s("updates.beta_warn2"),
+                    I18n.s("updates.beta_warn2_title"), JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
             if (w2 != JOptionPane.YES_OPTION) return;
         }
         new Thread(() -> {
@@ -295,16 +293,15 @@ public class UpdatesPanel extends JPanel {
                 int code = p.waitFor();
                 SwingUtilities.invokeLater(() -> {
                     if (code == 0) {
-                        JOptionPane.showMessageDialog(this, "Обновление установлено! Перезапусти SelfMC, пожалуйста ^_^", "Обновление", JOptionPane.INFORMATION_MESSAGE);
+                        JOptionPane.showMessageDialog(this, I18n.s("updates.installed_ok"), "SelfMC", JOptionPane.INFORMATION_MESSAGE);
                     } else {
-                        JOptionPane.showMessageDialog(this, "Установка не завершена (код " + code + ").\n\n" + tail(out) +
-                                "\n\nМожно установить вручную:\nsudo pacman -U \"" + pkg + "\"", "Обновление", JOptionPane.WARNING_MESSAGE);
+                        JOptionPane.showMessageDialog(this, I18n.f("updates.install_failed", code, tail(out), pkg), "SelfMC", JOptionPane.WARNING_MESSAGE);
                     }
                 });
             } catch (Exception e) {
                 SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(this,
-                        "Не удалось запустить pkexec/pacman :( " + e.getMessage() + "\n\nУстановите вручную:\nsudo pacman -U \"" + pkg + "\"",
-                        "Обновление", JOptionPane.WARNING_MESSAGE));
+                        I18n.s("updates.pkexec_fail") + e.getMessage() + "\n\nsudo pacman -U \"" + pkg + "\"",
+                        "SelfMC", JOptionPane.WARNING_MESSAGE));
             }
         }, "selfmc-update-install").start();
     }
@@ -316,11 +313,32 @@ public class UpdatesPanel extends JPanel {
     }
 
     private void openUrl(String url) {
-        if (url == null) return;
+        if (url == null || url.isBlank()) return;
+        String os = System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT);
+        boolean unixLike = os.contains("linux") || os.contains("nix") || os.contains("nux") || os.contains("bsd") || os.contains("sunos");
         try {
-            if (Desktop.isDesktopSupported()) Desktop.getDesktop().browse(new java.net.URI(url));
-        } catch (Exception e) {
-            JOptionPane.showMessageDialog(this, "Не удалось открыть ссылку, прости >_<\n" + url);
+            if (unixLike) {
+                for (String cmd : new String[]{"xdg-open","kde-open","gio","firefox","google-chrome-stable","google-chrome","chromium"}) {
+                    try {
+                        ProcessBuilder pb = "gio".equals(cmd) ? new ProcessBuilder("gio","open",url) : new ProcessBuilder(cmd, url);
+                        pb.start();
+                        return;
+                    } catch (Throwable ignored) {}
+                }
+            } else if (os.contains("mac")) {
+                try { new ProcessBuilder("open", url).start(); return; } catch (Throwable ignored) {}
+            } else if (os.contains("win")) {
+                try { new ProcessBuilder("cmd","/c","start","",url).start(); return; } catch (Throwable ignored) {}
+            }
+        } catch (Throwable ignored) {}
+        // Fallback: show copyable link
+        JTextArea area = new JTextArea(url, 3, 50);
+        area.setLineWrap(true); area.setWrapStyleWord(true); area.setEditable(false);
+        Object[] options = {"Скопировать ссылку / Copy link", "OK"};
+        int choice = JOptionPane.showOptionDialog(this, new Object[]{I18n.s("updates.link_fail"), new JScrollPane(area)},
+                "SelfMC", JOptionPane.DEFAULT_OPTION, JOptionPane.INFORMATION_MESSAGE, null, options, options[0]);
+        if (choice == 0) {
+            try { Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new java.awt.datatransfer.StringSelection(url), null); } catch (Exception ignored) {}
         }
     }
 }

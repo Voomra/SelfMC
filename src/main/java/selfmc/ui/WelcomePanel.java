@@ -1,11 +1,11 @@
 package selfmc.ui;
 
+import selfmc.i18n.I18n;
 import selfmc.model.AppConfig;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
-import java.awt.geom.RoundRectangle2D;
 
 public class WelcomePanel extends JPanel {
     public WelcomePanel(AppConfig config) {
@@ -19,55 +19,31 @@ public class WelcomePanel extends JPanel {
 
         content.add(buildHero());
         content.add(Box.createVerticalStrut(24));
-        content.add(sectionTitle("Что такое SelfMC?"));
+        content.add(sectionTitle(I18n.s("welcome.what_title")));
         content.add(Box.createVerticalStrut(10));
-        content.add(infoCard(
-                "SelfMC — это милый и лёгкий лаунчер Minecraft на Java, сделанный с заботой о тебе " +
-                "Он поддерживает ванильные версии и модлоадеры, умеет сам устанавливать нужную Java " +
-                "и хранить несколько аккаунтов. Всё настраивается под твои удобные preferences Мы уважаем каждого пользователя!",
-                Theme.ACCENT));
+        content.add(infoCard(I18n.s("welcome.what_text"), Theme.ACCENT));
 
         content.add(Box.createVerticalStrut(22));
-        content.add(sectionTitle("Как настроить лаунчер (легко!)"));
+        content.add(sectionTitle(I18n.s("welcome.how_title")));
         content.add(Box.createVerticalStrut(10));
 
-        content.add(stepCard("1", "Добавь аккаунт",
-                "Открой вкладку «Аккаунты» слева. Нажми «Добавить оффлайн-аккаунт» и введи свой любимый ник ^_^ " +
-                "Можно создать несколько аккаунтов и переключаться между ними в один клик. " +
-                "Изначально аккаунтов нет — ты сам(а) решаешь, как всё настроить. Мы уважаем твой выбор.",
-                new Color(0x7C, 0x6C, 0xF0)));
+        content.add(stepCard("1", I18n.s("welcome.step1_title"), I18n.s("welcome.step1_text"), new Color(0x7C, 0x6C, 0xF0)));
         content.add(Box.createVerticalStrut(10));
-        content.add(stepCard("2", "Выбери версию",
-                "Во вкладке «Версии» собраны ванильные релизы и модлоадеры (Fabric, Quilt, Forge, NeoForge) в одном уютном месте :3 " +
-                "Используй фильтры сверху, выбери нужную версию и нажми «Установить». " +
-                "Fabric и Quilt установятся автоматически; Forge/NeoForge можно поставить официальным установщиком в папку игры. Всё получится! :D",
-                new Color(0x4F, 0xD6, 0xA3)));
+        content.add(stepCard("2", I18n.s("welcome.step2_title"), I18n.s("welcome.step2_text"), new Color(0x4F, 0xD6, 0xA3)));
         content.add(Box.createVerticalStrut(10));
-        content.add(stepCard("3", "Java установится сама XD",
-                "Если на компьютере нет подходящей Java, SelfMC мило скачает её автоматически из Adoptium " +
-                "при запуске игры ^_^ Для старых версий Minecraft используется Java 8, для 1.17–1.20.4 — Java 17, " +
-                "для 1.20.5+ — Java 21. Вручную путь к Java можно указать в «Настройках», если захочешь :3",
-                new Color(0x6B, 0xA8, 0xFF)));
+        content.add(stepCard("3", I18n.s("welcome.step3_title"), I18n.s("welcome.step3_text"), new Color(0x6B, 0xA8, 0xFF)));
         content.add(Box.createVerticalStrut(10));
-        content.add(stepCard("4", "Нажми «Играть»! :3",
-                "После выбора аккаунта и версии вернитесь во вкладку «Версии» и нажмите «Играть». " +
-                "Лаунчер скачает недостающие файлы, подготовит всё окружение и запустит Minecraft. Приятной игры!",
-                new Color(0xF0, 0xB8, 0x6C)));
+        content.add(stepCard("4", I18n.s("welcome.step4_title"), I18n.s("welcome.step4_text"), new Color(0xF0, 0xB8, 0x6C)));
 
         content.add(Box.createVerticalStrut(22));
-        content.add(sectionTitle("Полезно знать :3"));
+        content.add(sectionTitle(I18n.s("welcome.tips_title")));
         content.add(Box.createVerticalStrut(10));
-        content.add(infoCard(
-                "• Данные лаунчера аккуратно хранятся в ~/.local/share/SelfMC (конфиг, кэши, установленные среды Java).\n" +
-                "• По умолчанию используется стандартная папка Minecraft (~/.minecraft). Её можно изменить в настройках.\n" +
-                "• Мульти-аккаунты: добавь сколько нужно профилей и выбирай активный перед запуском :3\n" +
-                "• Если версия уже установлена в .minecraft другим лаунчером, SelfMC заметит её в списке. Мы ценим твой комфорт!",
-                Theme.ACCENT_2));
+        content.add(infoCard(I18n.s("welcome.tips_text"), Theme.ACCENT_2));
 
         content.add(Box.createVerticalStrut(24));
         JPanel hint = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
         hint.setOpaque(false);
-        JLabel hintLabel = Theme.label("Подсказка: начни с вкладки «Аккаунты», затем выбери версию во вкладке «Версии». Ты справишься! (ﾉ◕ヮ◕)ﾉ*:･ﾟ✧", 13f, Theme.MUTED);
+        JLabel hintLabel = Theme.label(I18n.s("welcome.footer_tip"), 13f, Theme.MUTED);
         hint.add(hintLabel);
         hint.setAlignmentX(Component.LEFT_ALIGNMENT);
         content.add(hint);
@@ -88,19 +64,13 @@ public class WelcomePanel extends JPanel {
                         getWidth(), getHeight(), new Color(0x1E, 0x6B, 0x5A));
                 g2.setPaint(gp);
                 g2.fillRoundRect(0, 0, getWidth(), getHeight(), 28, 28);
-
-                // decorative glows
                 g2.setColor(new Color(124, 92, 252, 60));
                 g2.fillOval(getWidth() - 320, -40, 360, 260);
                 g2.setColor(new Color(52, 211, 163, 45));
                 g2.fillOval(120, getHeight() - 160, 300, 220);
-
-                // stars
                 g2.setColor(new Color(255,255,255,180));
                 int[][] stars = {{60,50},{140,90},{240,45},{420,70},{560,40},{690,80},{820,55},{890,110},{330,120},{760,130}};
                 for (int[] s : stars) { g2.fillOval(s[0], s[1], 3, 3); }
-
-                // floating blocks
                 drawBlock(g2, getWidth() - 260, getHeight() - 170, 46);
                 drawBlock(g2, getWidth() - 170, getHeight() - 130, 30);
                 drawBlock(g2, getWidth() - 340, getHeight() - 120, 26);
@@ -119,12 +89,12 @@ public class WelcomePanel extends JPanel {
         title.setForeground(Color.WHITE);
         title.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        JLabel subtitle = new JLabel("Твой уютный личный лаунчер Minecraft ^_^");
+        JLabel subtitle = new JLabel(I18n.s("welcome.brand_sub"));
         subtitle.setFont(Theme.font(20f));
         subtitle.setForeground(new Color(220, 230, 255));
         subtitle.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        JLabel desc = new JLabel("Ванилла и модлоадеры • Автоустановка Java • Мульти-аккаунты • С заботой о тебе <3");
+        JLabel desc = new JLabel(I18n.s("welcome.brand_sub2"));
         desc.setFont(Theme.font(14f));
         desc.setForeground(new Color(190, 210, 210));
         desc.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -161,13 +131,12 @@ public class WelcomePanel extends JPanel {
         card.setLayout(new BorderLayout(14, 0));
         card.setBorder(new EmptyBorder(18, 20, 18, 20));
         card.setAlignmentX(Component.LEFT_ALIGNMENT);
-        card.setMaximumSize(new Dimension(Integer.MAX_VALUE, 200));
+        card.setMaximumSize(new Dimension(Integer.MAX_VALUE, Integer.MAX_VALUE));
 
         JPanel stripe = new JPanel();
         stripe.setBackground(accent);
         stripe.setPreferredSize(new Dimension(4, 10));
         stripe.setOpaque(true);
-        // wrap stripe to have rounded look
         JPanel stripeWrap = new JPanel(new BorderLayout());
         stripeWrap.setOpaque(false);
         stripeWrap.add(stripe, BorderLayout.CENTER);
@@ -184,8 +153,6 @@ public class WelcomePanel extends JPanel {
 
         card.add(stripeWrap, BorderLayout.WEST);
         card.add(area, BorderLayout.CENTER);
-        // let height grow
-        card.setMaximumSize(new Dimension(Integer.MAX_VALUE, Integer.MAX_VALUE));
         return card;
     }
 

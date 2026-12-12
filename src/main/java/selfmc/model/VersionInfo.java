@@ -1,7 +1,7 @@
 package selfmc.model;
 
 public class VersionInfo {
-    public enum Loader { VANILLA, FABRIC, FORGE, QUILT, NEOFORGE }
+    public enum Loader { VANILLA, FABRIC, FORGE, QUILT, NEOFORGE, CLEANROOM }
 
     private String id;          // display id, e.g. "1.20.4" or "fabric-loader-0.15.7-1.20.4"
     private String gameVersion; // base MC version, e.g. "1.20.4"
@@ -41,6 +41,7 @@ public class VersionInfo {
             case FORGE -> "Forge";
             case QUILT -> "Quilt";
             case NEOFORGE -> "NeoForge";
+            case CLEANROOM -> "Cleanroom";
         };
     }
 

@@ -1,5 +1,8 @@
 package selfmc.ui;
 
+import selfmc.cloud.AuthService;
+import selfmc.cloud.CloudSyncService;
+import selfmc.i18n.I18n;
 import selfmc.model.Account;
 import selfmc.model.AppConfig;
 
@@ -10,19 +13,23 @@ import java.awt.*;
 public class AccountsPanel extends JPanel {
     private final AppConfig config;
     private final Runnable onChange;
+    private final AuthService authService;
+    private final CloudSyncService cloudSyncService;
     private final JPanel listPanel = new JPanel();
 
-    public AccountsPanel(AppConfig config, Runnable onChange) {
+    public AccountsPanel(AppConfig config, Runnable onChange, AuthService authService, CloudSyncService cloudSyncService) {
         this.config = config;
         this.onChange = onChange;
+        this.authService = authService;
+        this.cloudSyncService = cloudSyncService;
         setOpaque(false);
         setLayout(new BorderLayout());
         setBorder(new EmptyBorder(28, 32, 24, 32));
 
         JPanel header = new JPanel(new BorderLayout());
         header.setOpaque(false);
-        JLabel title = Theme.title("Аккаунты", 28f);
-        JLabel sub = Theme.label("Управляй своими профилями для запуска игры. Можно добавить несколько аккаунтов — как тебе удобно", 14f, Theme.MUTED);
+        JLabel title = Theme.title(I18n.s("accounts.title"), 28f);
+        JLabel sub = Theme.label(I18n.s("accounts.subtitle"), 14f, Theme.MUTED);
         JPanel titles = new JPanel();
         titles.setOpaque(false);
         titles.setLayout(new BoxLayout(titles, BoxLayout.Y_AXIS));
@@ -33,7 +40,7 @@ public class AccountsPanel extends JPanel {
         titles.add(sub);
         header.add(titles, BorderLayout.CENTER);
 
-        JButton addBtn = Theme.primaryButton("+ Добавить оффлайн");
+        JButton addBtn = Theme.primaryButton(I18n.s("accounts.add"));
         addBtn.addActionListener(e -> showAddDialog());
         JPanel btnWrap = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
         btnWrap.setOpaque(false);
@@ -69,9 +76,9 @@ public class AccountsPanel extends JPanel {
             empty.setMaximumSize(new Dimension(Integer.MAX_VALUE, 160));
             JLabel icon = Theme.label("👤", 28f, Theme.MUTED);
             icon.setAlignmentX(Component.LEFT_ALIGNMENT);
-            JLabel t = Theme.title("Аккаунтов пока нет (пока) :>", 18f);
+            JLabel t = Theme.title(I18n.s("accounts.empty_title"), 18f);
             t.setAlignmentX(Component.LEFT_ALIGNMENT);
-            JLabel s = Theme.label("Создай оффлайн-аккаунт, чтобы начать играть. Ник можно выбрать любой — мы уважаем твой стиль", 14f, Theme.MUTED);
+            JLabel s = Theme.label(I18n.s("accounts.empty_text"), 14f, Theme.MUTED);
             s.setAlignmentX(Component.LEFT_ALIGNMENT);
             empty.add(icon);
             empty.add(Box.createVerticalStrut(10));
@@ -107,7 +114,6 @@ public class AccountsPanel extends JPanel {
         row.setAlignmentX(Component.LEFT_ALIGNMENT);
         row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 84));
 
-        // avatar
         String uname = (a.getUsername() == null || a.getUsername().isBlank()) ? "?" : a.getUsername().trim();
         String initial = uname.substring(0, 1).toUpperCase();
         JLabel avatar = new JLabel(initial, SwingConstants.CENTER) {
@@ -131,7 +137,7 @@ public class AccountsPanel extends JPanel {
         JLabel name = Theme.title(a.getUsername(), 16f);
         name.setAlignmentX(Component.LEFT_ALIGNMENT);
         String details = a.getTypeLabel() + " • UUID: " + shortUuid(a.getUuid());
-        if (selected) details += "  •  Активный";
+        if (selected) details += "  •  " + I18n.s("accounts.active");
         JLabel meta = Theme.label(details, 12f, selected ? new Color(180, 210, 255) : Theme.MUTED);
         meta.setAlignmentX(Component.LEFT_ALIGNMENT);
         info.add(name);
@@ -147,7 +153,7 @@ public class AccountsPanel extends JPanel {
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         actions.setOpaque(false);
         if (!selected) {
-            JButton select = Theme.secondaryButton("Выбрать :3");
+            JButton select = Theme.secondaryButton(I18n.s("accounts.select"));
             select.addActionListener(e -> {
                 config.selectAccount(a.getId());
                 refresh();
@@ -155,18 +161,25 @@ public class AccountsPanel extends JPanel {
             });
             actions.add(select);
         } else {
-            JLabel active = Theme.label("Выбран ^_^", 13f, Theme.ACCENT_2);
+            JLabel active = Theme.label(I18n.s("accounts.selected"), 13f, Theme.ACCENT_2);
             active.setBorder(new EmptyBorder(10, 10, 10, 10));
             actions.add(active);
         }
-        JButton delete = Theme.dangerButton("Удалить");
+        JButton delete = Theme.dangerButton(I18n.s("accounts.delete"));
         delete.addActionListener(e -> {
-            int ok = JOptionPane.showConfirmDialog(this, "Удалить аккаунт \"" + a.getUsername() + "\"?",
-                    "Подтверждение :3", JOptionPane.YES_NO_OPTION);
+            int ok = JOptionPane.showConfirmDialog(this, I18n.f("accounts.delete_confirm", a.getUsername()),
+                    I18n.s("accounts.confirm_title"), JOptionPane.YES_NO_OPTION);
             if (ok == JOptionPane.YES_OPTION) {
+                String nick = a.getUsername();
                 config.removeAccount(a.getId());
                 refresh();
                 onChange.run();
+                // best-effort cloud unbind when logged in
+                if (cloudSyncService != null && cloudSyncService.isAvailable()) {
+                    new Thread(() -> {
+                        try { cloudSyncService.unbindNickname(nick); } catch (Exception ignored) {}
+                    }, "selfmc-cloud-unbind").start();
+                }
             }
         });
         actions.add(delete);
@@ -190,7 +203,7 @@ public class AccountsPanel extends JPanel {
         panel.setBackground(Theme.CARD);
         panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
         panel.setBorder(new EmptyBorder(10, 10, 10, 10));
-        JLabel lbl = Theme.label("Никнейм (3-16 символов, латиница/цифры/_). Выбери что-нибудь классное! ^_^", 13f, Theme.TEXT);
+        JLabel lbl = Theme.label(I18n.s("accounts.nickname_prompt"), 13f, Theme.TEXT);
         lbl.setAlignmentX(Component.LEFT_ALIGNMENT);
         nameField.setAlignmentX(Component.LEFT_ALIGNMENT);
         nameField.setMaximumSize(new Dimension(Integer.MAX_VALUE, 42));
@@ -198,26 +211,58 @@ public class AccountsPanel extends JPanel {
         panel.add(Box.createVerticalStrut(8));
         panel.add(nameField);
 
-        int res = JOptionPane.showConfirmDialog(this, panel, "Новый оффлайн-аккаунт :3",
+        int res = JOptionPane.showConfirmDialog(this, panel, I18n.s("accounts.new_title"),
                 JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
         if (res == JOptionPane.OK_OPTION) {
             String name = nameField.getText() == null ? "" : nameField.getText().trim();
             if (!name.matches("[A-Za-z0-9_]{3,16}")) {
                 JOptionPane.showMessageDialog(this,
-                        "Ой, ник должен содержать 3-16 символов: латиницу, цифры или подчёркивание. Попробуй ещё раз, у тебя получится! :3",
-                        "Некорректный ник :P", JOptionPane.WARNING_MESSAGE);
+                        I18n.s("accounts.invalid_name"),
+                        I18n.s("accounts.invalid_name_title"), JOptionPane.WARNING_MESSAGE);
                 return;
             }
-            // check duplicate
             for (Account a : config.getAccounts()) {
                 if (a.getUsername().equalsIgnoreCase(name)) {
-                    JOptionPane.showMessageDialog(this, "Аккаунт с таким ником уже есть. Давай выберем другой, ты креативный! ^_^", "Дубликат :3", JOptionPane.WARNING_MESSAGE);
+                    JOptionPane.showMessageDialog(this, I18n.s("accounts.duplicate"), I18n.s("accounts.duplicate_title"), JOptionPane.WARNING_MESSAGE);
                     return;
                 }
             }
-            config.addAccount(Account.offline(name));
-            refresh();
-            onChange.run();
+            // If logged into Google, bind nickname in cloud first (enforces uniqueness + max 3)
+            if (cloudSyncService != null && cloudSyncService.isAvailable()) {
+                final String nick = name;
+                JDialog busy = new JDialog(SwingUtilities.getWindowAncestor(this), I18n.s("cloud.checking_nick"), Dialog.ModalityType.APPLICATION_MODAL);
+                JLabel bl = Theme.label(I18n.s("cloud.checking_nick"), 13f, Theme.TEXT);
+                bl.setBorder(new EmptyBorder(16, 20, 16, 20));
+                busy.getContentPane().add(bl);
+                busy.pack();
+                busy.setLocationRelativeTo(this);
+                new Thread(() -> {
+                    try {
+                        CloudSyncService.BindResult r = cloudSyncService.bindNickname(nick);
+                        SwingUtilities.invokeLater(() -> {
+                            busy.dispose();
+                            if (!r.ok) {
+                                JOptionPane.showMessageDialog(this, r.message, I18n.s("cloud.error_title"), JOptionPane.WARNING_MESSAGE);
+                                return;
+                            }
+                            config.addAccount(Account.offline(nick));
+                            refresh();
+                            onChange.run();
+                        });
+                    } catch (Exception ex) {
+                        SwingUtilities.invokeLater(() -> {
+                            busy.dispose();
+                            JOptionPane.showMessageDialog(this, I18n.f("cloud.bind_failed", String.valueOf(ex.getMessage())),
+                                    I18n.s("cloud.error_title"), JOptionPane.WARNING_MESSAGE);
+                        });
+                    }
+                }, "selfmc-cloud-bind").start();
+                busy.setVisible(true);
+            } else {
+                config.addAccount(Account.offline(name));
+                refresh();
+                onChange.run();
+            }
         }
     }
 }

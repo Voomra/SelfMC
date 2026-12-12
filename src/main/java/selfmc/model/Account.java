@@ -1,5 +1,7 @@
 package selfmc.model;
 
+import selfmc.i18n.I18n;
+
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -42,7 +44,7 @@ public class Account {
     public void setAccessToken(String accessToken) { this.accessToken = accessToken; }
 
     public String getTypeLabel() {
-        return type == Type.MICROSOFT ? "Microsoft" : "Оффлайн";
+        return type == Type.MICROSOFT ? "Microsoft" : I18n.s("accounts.offline");
     }
 
     public Map<String, Object> toMap() {

@@ -1,0 +1,83 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+
+    "usernames": {
+      "$nick": {
+        ".read": "auth != null",
+        ".write": "auth != null && (($nick.matches(/^[a-z0-9_]{3,16}$/)) && ((newData.exists() && !data.exists() && newData.child('uid').val() == auth.uid && newData.child('nick').isString() && newData.child('nick').val().toLowerCase() == $nick) || (newData.exists() && data.exists() && data.child('uid').val() == auth.uid && newData.child('uid').val() == auth.uid && newData.child('nick').val().toLowerCase() == $nick) || (!newData.exists() && data.exists() && data.child('uid').val() == auth.uid)))",
+        ".validate": "!newData.exists() || (newData.hasChildren(['uid','nick','updatedAt']) && newData.child('uid').isString() && newData.child('nick').isString() && newData.child('updatedAt').isNumber())"
+      }
+    },
+
+    "friend_codes": {
+      "$code": {
+        ".read": "auth != null",
+        ".write": "auth != null && ((newData.exists() && newData.isString() && newData.val() == auth.uid && (!data.exists() || data.val() == auth.uid)) || (!newData.exists() && data.exists() && data.val() == auth.uid))"
+      }
+    },
+
+    "public_profiles": {
+      "$uid": {
+        ".read": "auth != null",
+        ".write": "auth != null && auth.uid == $uid",
+        ".validate": "!newData.exists() || (newData.hasChildren(['uid','publicKey']) && newData.child('uid').val() == $uid)"
+      }
+    },
+
+    "friend_requests": {
+      "$targetUid": {
+        ".read": "auth != null && auth.uid == $targetUid",
+        "$senderUid": {
+          ".read": "auth != null && (auth.uid == $targetUid || auth.uid == $senderUid)",
+          ".write": "auth != null && ((auth.uid == $senderUid && newData.exists() && !data.exists() && newData.child('fromUid').val() == auth.uid && newData.child('toUid').val() == $targetUid && newData.child('status').val() == 'pending') || (auth.uid == $targetUid && newData.exists() && data.exists() && newData.child('fromUid').val() == $senderUid && newData.child('toUid').val() == $targetUid && (newData.child('status').val() == 'accepted' || newData.child('status').val() == 'declined')) || (auth.uid == $targetUid && !newData.exists() && data.exists()) || (auth.uid == $senderUid && !newData.exists() && data.exists()))",
+          ".validate": "!newData.exists() || (newData.hasChildren(['fromUid','toUid','status','ts']) && newData.child('fromUid').val() == $senderUid && newData.child('toUid').val() == $targetUid && newData.child('status').isString() && newData.child('ts').isNumber())"
+        }
+      }
+    },
+
+    "users": {
+      "$uid": {
+        ".read": "auth != null && auth.uid == $uid",
+        ".write": "auth != null && auth.uid == $uid",
+        "mc_accounts": {
+          "$nick": {
+            ".validate": "!newData.exists() || (newData.hasChildren(['nick','lower','updatedAt']) && newData.child('lower').val() == $nick && $nick.matches(/^[a-z0-9_]{3,16}$/))"
+          }
+        },
+        "friends": {
+          "$friendUid": {
+            ".write": "auth != null && ((auth.uid == $uid) || (auth.uid == $friendUid && !newData.exists() && data.exists()))",
+            ".validate": "!newData.exists() || (newData.hasChildren(['uid']) && newData.child('uid').val() == $friendUid)"
+          }
+        },
+        "outgoing_requests": {
+          "$targetUid": {
+            ".validate": "!newData.exists() || (newData.hasChildren(['uid','status']) && newData.child('uid').val() == $targetUid)"
+          }
+        }
+      }
+    },
+
+    "chat_clears": {
+      "$chatId": {
+        ".read": "auth != null && ($chatId.beginsWith(auth.uid + '_') || $chatId.endsWith('_' + auth.uid))",
+        ".write": "auth != null && ($chatId.beginsWith(auth.uid + '_') || $chatId.endsWith('_' + auth.uid))",
+        ".validate": "!newData.exists() || (newData.hasChildren(['clearedAt','by']) && newData.child('clearedAt').isNumber() && newData.child('by').val() == auth.uid)"
+      }
+    },
+
+    "chats": {
+      "$chatId": {
+        ".read": "auth != null && ($chatId.beginsWith(auth.uid + '_') || $chatId.endsWith('_' + auth.uid))",
+        "messages": {
+          "$msgId": {
+            ".write": "auth != null && ($chatId.beginsWith(auth.uid + '_') || $chatId.endsWith('_' + auth.uid)) && newData.exists() && !data.exists()",
+            ".validate": "newData.hasChildren(['from','to','ts','payload','type']) && newData.child('from').val() == auth.uid && newData.child('to').isString() && newData.child('payload').isString() && newData.child('payload').val().length > 0 && newData.child('payload').val().length <= 4000 && newData.child('type').val() == 'e2e-aesgcm-v1' && newData.child('ts').isNumber() && ($chatId == newData.child('from').val() + '_' + newData.child('to').val() || $chatId == newData.child('to').val() + '_' + newData.child('from').val())"
+          }
+        }
+      }
+    }
+  }
+}

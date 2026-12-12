@@ -1,5 +1,6 @@
 package selfmc.service;
 
+import selfmc.i18n.I18n;
 import selfmc.util.FileUtil;
 import selfmc.util.Json;
 import selfmc.util.OsUtil;
@@ -23,12 +24,26 @@ public class JavaManager {
     }
 
     public int requiredJavaMajor(String mcVersionId, Path versionJsonPath) {
+        return requiredJavaMajor(mcVersionId, versionJsonPath, null);
+    }
+
+    public int requiredJavaMajor(String mcVersionId, Path versionJsonPath, String profileId) {
+        // Cleanroom (Forge fork for 1.12.2) requires Java 21+.
+        String hint = ((profileId == null ? "" : profileId) + " " + (mcVersionId == null ? "" : mcVersionId)).toLowerCase(Locale.ROOT);
+        if (hint.contains("cleanroom")) {
+            return 21;
+        }
         // Try to read from version json
         if (versionJsonPath != null && Files.exists(versionJsonPath)) {
             try {
                 Object root = Json.parse(FileUtil.readString(versionJsonPath));
                 Map<String, Object> m = Json.obj(root);
                 if (m != null) {
+                    // Also detect cleanroom from json id/inheritsFrom
+                    String id = Json.getStr(m, "id");
+                    String inh = Json.getStr(m, "inheritsFrom");
+                    String combo = ((id == null ? "" : id) + " " + (inh == null ? "" : inh)).toLowerCase(Locale.ROOT);
+                    if (combo.contains("cleanroom")) return 21;
                     Map<String, Object> jv = Json.obj(m.get("javaVersion"));
                     if (jv != null) {
                         int major = Json.numInt(jv.get("majorVersion"), 0);
@@ -209,7 +224,7 @@ public class JavaManager {
         String arch = OsUtil.getArch();
         // Adoptium arch naming: x64, aarch64, x86
         String url = "https://api.adoptium.net/v3/binary/latest/" + major + "/ga/" + os + "/" + arch + "/jre/hotspot/normal/eclipse?project=jdk";
-        log.accept("Скачиваю Java для тебя " + major + " (" + os + "/" + arch + ")...");
+        log.accept(I18n.f("svc.java_downloading", major, os, arch));
         log.accept(url);
 
         Path runtimeDir = OsUtil.getAppDir().resolve("runtime").resolve("java-" + major);
@@ -221,7 +236,7 @@ public class JavaManager {
         Files.createDirectories(archive.getParent());
         download.downloadToFile(url, archive, progress);
 
-        log.accept("Распаковываю Java аккуратно... " + major + "...");
+        log.accept(I18n.f("svc.java_extracting", major));
         if (ext.equals(".zip")) {
             extractZip(archive, runtimeDir);
         } else {
@@ -230,7 +245,7 @@ public class JavaManager {
         // make executable
         Path javaBin = findManagedJava(major);
         if (javaBin == null) {
-            throw new IOException("Java установлена, но java не найден в " + runtimeDir);
+            throw new IOException(I18n.f("svc.java_not_found", runtimeDir));
         }
         javaBin.toFile().setExecutable(true);
         // also chmod bin/*
@@ -240,7 +255,7 @@ public class JavaManager {
                 s.forEach(p -> p.toFile().setExecutable(true));
             } catch (Exception ignored) {}
         }
-        log.accept("Java " + major + " готова! :3 " + javaBin);
+        log.accept(I18n.f("svc.java_ready", major, javaBin));
         try { Files.deleteIfExists(archive); } catch (Exception ignored) {}
         return javaBin.toString();
     }

@@ -1,5 +1,5 @@
 pkgname=selfmc
-pkgver=10.1
+pkgver=11.0_BETA
 pkgrel=1
 pkgdesc="Simple Minecraft launcher with modloaders, auto-Java and multi-account support"
 arch=('any')
@@ -10,6 +10,7 @@ source=("SelfMC.jar"
         "selfmc"
         "selfmc.desktop"
         "selfmc.svg")
+noextract=("SelfMC.jar")
 sha256sums=('SKIP'
             'SKIP'
             'SKIP'

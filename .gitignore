@@ -14,3 +14,17 @@ Thumbs.db
 
 # Local temp
 *.log
+
+# Arch Linux package build artifacts
+*.pkg.tar.zst
+packaging/aur/src/
+packaging/aur/pkg/
+packaging/aur/SelfMC.jar
+
+# SelfMC local user data & secrets (never commit)
+cloud-auth.enc
+cloud.key
+cloud-config.json
+chat-cleared.json
+e2e/
+*.local.share.SelfMC*/

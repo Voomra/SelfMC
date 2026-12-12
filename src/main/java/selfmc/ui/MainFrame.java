@@ -1,7 +1,10 @@
 package selfmc.ui;
 
 import selfmc.model.AppConfig;
+import selfmc.i18n.I18n;
 import selfmc.service.*;
+import selfmc.cloud.AuthService;
+import selfmc.cloud.CloudSyncService;
 
 import javax.imageio.ImageIO;
 import javax.swing.*;
@@ -21,6 +24,8 @@ public class MainFrame extends JFrame {
     private final JavaManager javaManager = new JavaManager(downloadService);
     private final InstallService installService = new InstallService(downloadService, versionService);
     private final LaunchService launchService = new LaunchService(downloadService);
+    private final AuthService authService = new AuthService();
+    private final CloudSyncService cloudSyncService = new CloudSyncService(authService);
 
     private final CardLayout cardLayout = new CardLayout();
     private final JPanel content = new JPanel(cardLayout);
@@ -31,6 +36,7 @@ public class MainFrame extends JFrame {
     private VersionsPanel versionsPanel;
     private SettingsPanel settingsPanel;
     private UpdatesPanel updatesPanel;
+    private MessengerPanel messengerPanel;
     private MatrixRainPanel matrixRainPanel;
     private JLabel logoLabel;
     private TrayIcon launchTrayIcon;
@@ -40,7 +46,7 @@ public class MainFrame extends JFrame {
         this.config = config;
         setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
         setMinimumSize(new Dimension(1100, 700));
-        setSize(1240, 780);
+        setSize(1756, 957);
         setLocationRelativeTo(null);
         setIconImages(loadIcons());
 
@@ -60,14 +66,16 @@ public class MainFrame extends JFrame {
         root.add(content, BorderLayout.CENTER);
 
         welcomePanel = new WelcomePanel(config);
-        accountsPanel = new AccountsPanel(config, this::refreshAll);
+        accountsPanel = new AccountsPanel(config, this::refreshAll, authService, cloudSyncService);
         versionsPanel = new VersionsPanel(config, versionService, installService, javaManager, launchService, this);
-        settingsPanel = new SettingsPanel(config, this::refreshAll);
+        settingsPanel = new SettingsPanel(config, this::refreshAll, authService, cloudSyncService);
         updatesPanel = new UpdatesPanel(config);
+        messengerPanel = new MessengerPanel(config, authService, cloudSyncService, this::refreshAll);
 
         content.add(welcomePanel, "welcome");
         content.add(accountsPanel, "accounts");
         content.add(versionsPanel, "versions");
+        content.add(messengerPanel, "messenger");
         content.add(settingsPanel, "settings");
         content.add(updatesPanel, "updates");
 
@@ -118,7 +126,7 @@ public class MainFrame extends JFrame {
         nameBox.setOpaque(false);
         nameBox.setLayout(new BoxLayout(nameBox, BoxLayout.Y_AXIS));
         JLabel name = Theme.title("SelfMC", 22f);
-        JLabel sub = Theme.label("Твой уютный лаунчер", 12f, Theme.MUTED);
+        JLabel sub = Theme.label(I18n.s("app.tagline"), 12f, Theme.MUTED);
         nameBox.add(name);
         nameBox.add(sub);
         brand.add(nameBox);
@@ -126,16 +134,17 @@ public class MainFrame extends JFrame {
 
         side.add(Box.createVerticalStrut(28));
 
-        JLabel navLabel = Theme.label("МЕНЮ", 11f, new Color(120, 130, 150));
+        JLabel navLabel = Theme.label(I18n.s("nav.menu"), 11f, new Color(120, 130, 150));
         navLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
         navLabel.setBorder(new EmptyBorder(0, 10, 8, 0));
         side.add(navLabel);
 
-        addNav(side, "welcome", "Главная", "/icons/home.svg");
-        addNav(side, "accounts", "Аккаунты", "/icons/accounts.svg");
-        addNav(side, "versions", "Версии :3", "/icons/versions.svg");
-        addNav(side, "settings", "Настройки ^_^", "/icons/settings.svg");
-        addNav(side, "updates", "Обновления :3", "/icons/update.svg");
+        addNav(side, "welcome", I18n.s("nav.home"), "/icons/home.svg");
+        addNav(side, "accounts", I18n.s("nav.accounts"), "/icons/accounts.svg");
+        addNav(side, "versions", I18n.s("nav.versions"), "/icons/versions.svg");
+        addNav(side, "messenger", I18n.s("nav.messenger"), "/icons/chat.svg");
+        addNav(side, "settings", I18n.s("nav.settings"), "/icons/settings.svg");
+        addNav(side, "updates", I18n.s("nav.updates"), "/icons/update.svg");
 
         side.add(Box.createVerticalGlue());
 
@@ -146,7 +155,7 @@ public class MainFrame extends JFrame {
         acct.setMaximumSize(new Dimension(220, 60));
         acct.setBorder(new EmptyBorder(12, 8, 0, 8));
 
-        JLabel acctTitle = Theme.label("Твой аккаунт", 11f, Theme.MUTED);
+        JLabel acctTitle = Theme.label(I18n.s("nav.account"), 11f, Theme.MUTED);
         JLabel acctName = Theme.label("", 13f, Theme.TEXT);
         acctName.setName("sidebarAccountName");
         JPanel acctText = new JPanel();
@@ -182,6 +191,7 @@ public class MainFrame extends JFrame {
         if ("accounts".equals(key)) accountsPanel.refresh();
         if ("versions".equals(key)) versionsPanel.refreshInstalledMarker();
         if ("settings".equals(key)) settingsPanel.refresh();
+        if ("messenger".equals(key)) messengerPanel.onShow();
         refreshAll();
     }
 
@@ -192,7 +202,21 @@ public class MainFrame extends JFrame {
         versionsPanel.updatePlayInfo();
         updateThemeEffects();
         updateLogo();
+        updateMessengerNavState();
+        if (messengerPanel != null) messengerPanel.refreshAuthState();
+        if (settingsPanel != null) settingsPanel.refreshGoogleStatus();
     }
+
+    private void updateMessengerNavState() {
+        NavButton b = navButtons.get("messenger");
+        if (b == null) return;
+        boolean logged = authService != null && authService.isLoggedIn();
+        b.setLocked(!logged);
+        b.setToolTipText(logged ? null : I18n.s("messenger.locked_hint"));
+    }
+
+    public AuthService getAuthService() { return authService; }
+    public CloudSyncService getCloudSyncService() { return cloudSyncService; }
 
     public synchronized void hideForMinecraftLaunch() {
         Runnable r = () -> {
@@ -201,9 +225,9 @@ public class MainFrame extends JFrame {
                 try {
                     if (launchTrayIcon == null) {
                         PopupMenu menu = new PopupMenu();
-                        MenuItem open = new MenuItem("Открыть SelfMC");
+                        MenuItem open = new MenuItem(I18n.s("tray.open"));
                         open.addActionListener(e -> SwingUtilities.invokeLater(this::restoreFromMinecraftLaunch));
-                        MenuItem exit = new MenuItem("Закрыть лаунчер");
+                        MenuItem exit = new MenuItem(I18n.s("tray.close"));
                         exit.addActionListener(e -> {
                             config.save();
                             dispose();
@@ -211,7 +235,7 @@ public class MainFrame extends JFrame {
                         });
                         menu.add(open);
                         menu.add(exit);
-                        launchTrayIcon = new TrayIcon(renderLogoIcon(64), "SelfMC — Minecraft запущен :3", menu);
+                        launchTrayIcon = new TrayIcon(renderLogoIcon(64), "SelfMC", menu);
                         launchTrayIcon.setImageAutoSize(true);
                         launchTrayIcon.addActionListener(e -> SwingUtilities.invokeLater(this::restoreFromMinecraftLaunch));
                     }
@@ -270,7 +294,7 @@ public class MainFrame extends JFrame {
     private void updateSidebarAccount(JLabel label) {
         if (label == null) return;
         var acc = config.getSelectedAccount();
-        label.setText(acc == null ? "Не выбран :<" : acc.getUsername());
+        label.setText(acc == null ? I18n.s("nav.no_account") : acc.getUsername());
         label.setForeground(acc == null ? Theme.MUTED : Theme.TEXT);
     }
 
@@ -467,6 +491,14 @@ public class MainFrame extends JFrame {
             g.drawLine(cx, (int)(p+h*0.25f), cx, (int)(p+h*0.62f));
             g.drawLine(cx-(int)(w*0.15f), (int)(p+h*0.48f), cx, (int)(p+h*0.62f));
             g.drawLine(cx+(int)(w*0.15f), (int)(p+h*0.48f), cx, (int)(p+h*0.62f));
+        } else if (n.contains("chat") || n.contains("message")) {
+            int x=(int)p, y=(int)p, ww=(int)w, hh=(int)(h*0.72f);
+            g.drawRoundRect(x, y, ww, hh, 6, 6);
+            int[] tx = {x + ww/4, x + ww/2, x + ww/3};
+            int[] ty = {y+hh, y+hh, y+hh + (int)(h*0.22f)};
+            g.drawPolyline(tx, ty, 3);
+            g.drawLine(x + (int)(ww*0.25f), y + (int)(hh*0.35f), x + (int)(ww*0.75f), y + (int)(hh*0.35f));
+            g.drawLine(x + (int)(ww*0.25f), y + (int)(hh*0.62f), x + (int)(ww*0.58f), y + (int)(hh*0.62f));
         } else {
             g.drawRoundRect((int)p,(int)p,(int)w,(int)h,6,6);
         }
@@ -477,6 +509,7 @@ public class MainFrame extends JFrame {
     // Sidebar nav button
     static class NavButton extends JButton {
         private boolean active = false;
+        private boolean locked = false;
         NavButton(String text, Icon icon) {
             super(text, icon);
             setHorizontalAlignment(SwingConstants.LEFT);
@@ -491,16 +524,22 @@ public class MainFrame extends JFrame {
             setBorder(new EmptyBorder(10, 14, 10, 14));
         }
         void setActive(boolean a) { this.active = a; repaint(); }
+        void setLocked(boolean l) { this.locked = l; setForeground(l ? new Color(130, 136, 150) : Theme.TEXT); repaint(); }
         @Override protected void paintComponent(Graphics g) {
             Graphics2D g2 = (Graphics2D) g.create();
             g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             if (active) {
                 g2.setColor(Theme.SIDEBAR_ACTIVE);
                 g2.fillRoundRect(0, 0, getWidth(), getHeight(), 12, 12);
-                g2.setColor(Theme.ACCENT);
+                g2.setColor(locked ? new Color(140, 145, 160) : Theme.ACCENT);
                 g2.fillRoundRect(0, 8, 4, getHeight()-16, 4, 4);
             } else if (getModel().isRollover()) {
                 g2.setColor(Theme.SIDEBAR_HOVER);
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 12, 12);
+            }
+            if (locked && !active) {
+                // subtle dim overlay
+                g2.setColor(new Color(0,0,0,35));
                 g2.fillRoundRect(0, 0, getWidth(), getHeight(), 12, 12);
             }
             g2.dispose();

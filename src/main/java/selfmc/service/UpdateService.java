@@ -8,7 +8,7 @@ import java.util.*;
 import java.util.Locale;
 
 public class UpdateService {
-    public static final String CURRENT_VERSION = "10.1";
+    public static final String CURRENT_VERSION = "11.0_BETA";
     public static final String REPO = "daanilll/SelfMC";
     public static final String RELEASES_URL = "https://api.github.com/repos/" + REPO + "/releases";
 
@@ -46,7 +46,7 @@ public class UpdateService {
             Object root = Json.parse(json);
             List<Object> arr = Json.arr(root);
             if (arr == null) {
-                r.error = "Не удалось разобрать ответ GitHub.";
+                r.error = selfmc.i18n.I18n.s("svc.github_parse_error");
                 return r;
             }
             for (Object o : arr) {

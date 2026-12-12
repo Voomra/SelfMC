@@ -24,6 +24,7 @@ public class VersionService {
     private Set<String> quiltSupported = new HashSet<>();
     private Set<String> neoforgeMcVersions = new HashSet<>();
     private Set<String> forgeMcVersions = new HashSet<>();
+    private Set<String> cleanroomMcVersions = new HashSet<>();
 
     public VersionService(DownloadService download) {
         this.download = download;
@@ -136,6 +137,27 @@ public class VersionService {
         return forgeMcVersions;
     }
 
+    public synchronized Set<String> loadCleanroomSupported() {
+        // Cleanroom targets Minecraft 1.12.2 (Forge fork for modern Java).
+        // Confirm releases exist on GitHub; fall back to 1.12.2.
+        Set<String> out = new HashSet<>();
+        try {
+            String json = fetchWithCache("https://api.github.com/repos/CleanroomMC/Cleanroom/releases?per_page=1",
+                    OsUtil.getAppDir().resolve("cache/cleanroom_releases.json"));
+            List<Object> arr = Json.arr(Json.parse(json));
+            if (arr != null && !arr.isEmpty()) {
+                out.add("1.12.2");
+            }
+        } catch (Exception e) {
+            System.err.println("Cleanroom meta fetch failed: " + e.getMessage());
+            out.add("1.12.2");
+        }
+        if (out.isEmpty()) out.add("1.12.2");
+        cleanroomMcVersions = out;
+        return cleanroomMcVersions;
+    }
+
+
     private static String neoforgeToMc(String neo) {
         // 20.4.123 -> 1.20.4, 21.0.167 -> 1.21.0 (rough mapping)
         try {
@@ -156,6 +178,7 @@ public class VersionService {
             case QUILT -> quiltSupported;
             case NEOFORGE -> neoforgeMcVersions;
             case FORGE -> forgeMcVersions;
+            case CLEANROOM -> cleanroomMcVersions;
             default -> Collections.emptySet();
         };
         List<VersionInfo> base = vanillaCache;
@@ -242,6 +265,7 @@ public class VersionService {
 
     private Loader detectLoader(String name) {
         String n = name.toLowerCase(Locale.ROOT);
+        if (n.contains("cleanroom")) return Loader.CLEANROOM;
         if (n.contains("fabric")) return Loader.FABRIC;
         if (n.contains("quilt")) return Loader.QUILT;
         if (n.contains("neoforge")) return Loader.NEOFORGE;

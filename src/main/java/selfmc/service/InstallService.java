@@ -1,9 +1,13 @@
 package selfmc.service;
 
+import selfmc.i18n.I18n;
 import selfmc.model.VersionInfo;
 import selfmc.util.FileUtil;
 import selfmc.util.Json;
 import selfmc.util.OsUtil;
+
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -29,11 +33,11 @@ public class InstallService {
             manifestUrl = findVanillaUrl(versionId);
         }
         if (manifestUrl == null || manifestUrl.isBlank()) {
-            throw new IOException("Не найден URL манифеста для версии :( " + versionId);
+            throw new IOException(I18n.f("svc.manifest_not_found", versionId));
         }
-        log.accept("Скачиваю манифест " + versionId + "...");
+        log.accept(I18n.f("svc.downloading_manifest", versionId));
         download.downloadToFile(manifestUrl, jsonPath, null);
-        log.accept("Версия " + versionId + " установлена (клиент скачается при первом запуске). Всё классно!");
+        log.accept(I18n.f("svc.version_installed", versionId));
     }
 
     private String findVanillaUrl(String versionId) throws Exception {
@@ -52,11 +56,11 @@ public class InstallService {
 
     public String installFabric(String gameVersion, Path gameDir, Consumer<String> log) throws Exception {
         // get loader versions
-        log.accept("Получаю список Fabric loader для :3 " + gameVersion + "...");
+        log.accept(I18n.f("svc.fabric_loader_list", gameVersion));
         String loadersJson = download.getString("https://meta.fabricmc.net/v2/versions/loader/" + gameVersion);
         List<Object> loaders = Json.arr(Json.parse(loadersJson));
         if (loaders == null || loaders.isEmpty()) {
-            throw new IOException("Fabric не найден для версии " + gameVersion);
+            throw new IOException(I18n.f("svc.fabric_not_found_for", gameVersion));
         }
         // pick first stable loader
         String loaderVersion = null;
@@ -70,13 +74,13 @@ public class InstallService {
             if (ver != null && loaderVersion == null) loaderVersion = ver;
             if (ver != null && stable) { loaderVersion = ver; break; }
         }
-        if (loaderVersion == null) throw new IOException("Не удалось выбрать версию Fabric loader");
+        if (loaderVersion == null) throw new IOException(I18n.s("svc.fabric_loader_pick_fail"));
 
-        log.accept("Использую Fabric loader " + loaderVersion);
+        log.accept(I18n.f("svc.fabric_using_loader", loaderVersion));
         String profileUrl = "https://meta.fabricmc.net/v2/versions/loader/" + gameVersion + "/" + loaderVersion + "/profile/json";
         String profileJson = download.getString(profileUrl);
         Map<String, Object> profile = Json.obj(Json.parse(profileJson));
-        if (profile == null) throw new IOException("Некорректный профиль Fabric");
+        if (profile == null) throw new IOException(I18n.s("svc.fabric_bad_profile"));
         String id = Json.getStr(profile, "id");
         if (id == null || id.isBlank()) id = "fabric-loader-" + loaderVersion + "-" + gameVersion;
 
@@ -86,16 +90,16 @@ public class InstallService {
         Path versionDir = gameDir.resolve("versions").resolve(id);
         FileUtil.ensureDir(versionDir);
         FileUtil.writeString(versionDir.resolve(id + ".json"), Json.stringifyPretty(profile));
-        log.accept("Fabric профиль установлен! : " + id);
+        log.accept(I18n.f("svc.fabric_profile_installed", id));
         return id;
     }
 
     public String installQuilt(String gameVersion, Path gameDir, Consumer<String> log) throws Exception {
-        log.accept("Получаю список Quilt loader для :3 " + gameVersion + "...");
+        log.accept(I18n.f("svc.quilt_loader_list", gameVersion));
         String loadersJson = download.getString("https://meta.quiltmc.org/v3/versions/loader/" + gameVersion);
         List<Object> loaders = Json.arr(Json.parse(loadersJson));
         if (loaders == null || loaders.isEmpty()) {
-            throw new IOException("Quilt не найден для версии " + gameVersion);
+            throw new IOException(I18n.f("svc.quilt_not_found_for", gameVersion));
         }
         String loaderVersion = null;
         for (Object o : loaders) {
@@ -106,13 +110,13 @@ public class InstallService {
             String ver = Json.getStr(loader, "version");
             if (ver != null) { loaderVersion = ver; break; }
         }
-        if (loaderVersion == null) throw new IOException("Не удалось выбрать версию Quilt loader");
+        if (loaderVersion == null) throw new IOException(I18n.s("svc.quilt_loader_pick_fail"));
 
-        log.accept("Использую Quilt loader " + loaderVersion);
+        log.accept(I18n.f("svc.quilt_using_loader", loaderVersion));
         String profileUrl = "https://meta.quiltmc.org/v3/versions/loader/" + gameVersion + "/" + loaderVersion + "/profile/json";
         String profileJson = download.getString(profileUrl);
         Map<String, Object> profile = Json.obj(Json.parse(profileJson));
-        if (profile == null) throw new IOException("Некорректный профиль Quilt");
+        if (profile == null) throw new IOException(I18n.s("svc.quilt_bad_profile"));
         String id = Json.getStr(profile, "id");
         if (id == null || id.isBlank()) id = "quilt-loader-" + loaderVersion + "-" + gameVersion;
 
@@ -121,18 +125,35 @@ public class InstallService {
         Path versionDir = gameDir.resolve("versions").resolve(id);
         FileUtil.ensureDir(versionDir);
         FileUtil.writeString(versionDir.resolve(id + ".json"), Json.stringifyPretty(profile));
-        log.accept("Quilt профиль установлен! ^_^ : " + id);
+        log.accept(I18n.f("svc.quilt_profile_installed", id));
         return id;
     }
 
     private void ensureBaseVanilla(String gameVersion, Path gameDir, Consumer<String> log) throws Exception {
         Path baseJson = gameDir.resolve("versions").resolve(gameVersion).resolve(gameVersion + ".json");
         if (Files.exists(baseJson)) {
-            log.accept("Базовая версия " + gameVersion + " уже установлена.");
+            log.accept(I18n.f("svc.base_already", gameVersion));
             return;
         }
-        log.accept("Устанавливаю базовую vanilla :3 " + gameVersion + "...");
+        log.accept(I18n.f("svc.installing_base", gameVersion));
         installVanilla(gameVersion, null, gameDir, log);
+    }
+
+    private void ensureClientJar(String versionId, Path gameDir, Consumer<String> log) throws Exception {
+        Path jarPath = gameDir.resolve("versions").resolve(versionId).resolve(versionId + ".jar");
+        if (Files.exists(jarPath)) return;
+        Path jsonPath = gameDir.resolve("versions").resolve(versionId).resolve(versionId + ".json");
+        if (!Files.exists(jsonPath)) return;
+        Object root = Json.parse(FileUtil.readString(jsonPath));
+        Map<String, Object> m = Json.obj(root);
+        if (m == null) return;
+        Map<String, Object> downloads = Json.obj(m.get("downloads"));
+        Map<String, Object> client = downloads == null ? null : Json.obj(downloads.get("client"));
+        String url = client == null ? null : Json.getStr(client, "url");
+        if (url == null || url.isBlank()) return;
+        log.accept(I18n.f("svc.downloading_client", versionId));
+        FileUtil.ensureDir(jarPath.getParent());
+        download.downloadToFile(url, jarPath, null);
     }
 
     public void ensureVersionInstalled(VersionInfo v, Path gameDir, Consumer<String> log) throws Exception {
@@ -142,12 +163,94 @@ public class InstallService {
             installFabric(v.getGameVersion(), gameDir, log);
         } else if (v.getLoader() == VersionInfo.Loader.QUILT) {
             installQuilt(v.getGameVersion(), gameDir, log);
+        } else if (v.getLoader() == VersionInfo.Loader.CLEANROOM) {
+            installCleanroom(v.getGameVersion(), gameDir, log);
         } else {
             // Forge / NeoForge: we can at least install vanilla base and show message
             ensureBaseVanilla(v.getGameVersion(), gameDir, log);
-            throw new IOException("Автоустановка " + v.getLoaderLabel() + " пока не поддерживается. "
-                    + "Установите " + v.getLoaderLabel() + " через официальный установщик, указав папку игры: " + gameDir
-                    + "\nПосле этого версия появится в списке установленных.");
+            throw new IOException(I18n.f("svc.loader_manual", v.getLoaderLabel(), gameDir));
         }
+    }
+
+    public String installCleanroom(String gameVersion, Path gameDir, Consumer<String> log) throws Exception {
+        // Cleanroom is a Forge fork for 1.12.2 that runs on Java 21+.
+        ensureBaseVanilla(gameVersion, gameDir, log);
+        ensureClientJar(gameVersion, gameDir, log);
+
+        log.accept(I18n.s("svc.cleanroom_fetching"));
+        String relJson = download.getString("https://api.github.com/repos/CleanroomMC/Cleanroom/releases?per_page=10");
+        List<Object> rels = Json.arr(Json.parse(relJson));
+        if (rels == null || rels.isEmpty()) throw new IOException(I18n.s("svc.cleanroom_no_installer"));
+
+        String installerUrl = null;
+        String installerName = null;
+        String tag = null;
+        for (Object ro : rels) {
+            Map<String, Object> rel = Json.obj(ro);
+            if (rel == null) continue;
+            List<Object> assets = Json.arr(rel.get("assets"));
+            if (assets == null) continue;
+            for (Object ao : assets) {
+                Map<String, Object> a = Json.obj(ao);
+                if (a == null) continue;
+                String name = Json.getStr(a, "name");
+                String url = Json.getStr(a, "browser_download_url");
+                if (name != null && name.endsWith("-installer.jar") && url != null) {
+                    installerUrl = url;
+                    installerName = name;
+                    tag = Json.getStr(rel, "tag_name");
+                    break;
+                }
+            }
+            if (installerUrl != null) break;
+        }
+        if (installerUrl == null || installerName == null) {
+            throw new IOException(I18n.s("svc.cleanroom_no_installer"));
+        }
+
+        Path cacheDir = OsUtil.getAppDir().resolve("cache/cleanroom");
+        FileUtil.ensureDir(cacheDir);
+        Path installer = cacheDir.resolve(installerName);
+        if (!Files.exists(installer)) {
+            log.accept(I18n.f("svc.cleanroom_downloading", installerName));
+            download.downloadToFile(installerUrl, installer, null);
+        } else {
+            log.accept(I18n.f("svc.cleanroom_downloading", installerName) + " (cache)");
+        }
+
+        // Cleanroom requires Java 21+.
+        log.accept(I18n.s("svc.cleanroom_java21"));
+        JavaManager jm = new JavaManager(download);
+        String java = jm.resolveJava(21, null);
+        if (java == null) {
+            java = jm.installJava(21, log, p -> {});
+        }
+        log.accept("Java: " + java);
+
+        // Run installer (Forge-style CLI).
+        log.accept(I18n.s("svc.cleanroom_running"));
+        List<String> cmd = new ArrayList<>();
+        cmd.add(java);
+        cmd.add("-jar");
+        cmd.add(installer.toAbsolutePath().toString());
+        cmd.add("--installClient");
+        cmd.add(gameDir.toAbsolutePath().toString());
+        ProcessBuilder pb = new ProcessBuilder(cmd);
+        pb.directory(gameDir.toFile());
+        pb.redirectErrorStream(true);
+        Process p = pb.start();
+        try (BufferedReader br = new BufferedReader(new InputStreamReader(p.getInputStream()))) {
+            String line;
+            while ((line = br.readLine()) != null) {
+                final String l = line;
+                log.accept("[Cleanroom] " + l);
+            }
+        }
+        int code = p.waitFor();
+        if (code != 0) {
+            throw new IOException(I18n.f("svc.cleanroom_fail", code));
+        }
+        log.accept(I18n.s("svc.cleanroom_done"));
+        return tag != null ? tag : "cleanroom";
     }
 }

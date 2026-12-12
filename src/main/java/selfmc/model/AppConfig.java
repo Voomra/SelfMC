@@ -21,6 +21,7 @@ public class AppConfig {
     private boolean welcomeSeen = false;
     private String themeId = "violet";
     private boolean checkBetaUpdates = false;
+    private String language = "auto"; // auto, ru, en_us, en_gb
 
     public static Path configPath() {
         return OsUtil.getAppDir().resolve("config.json");
@@ -47,6 +48,8 @@ public class AppConfig {
             c.themeId = Json.getStr(m, "themeId");
             if (c.themeId == null || c.themeId.isBlank()) c.themeId = "violet";
             c.checkBetaUpdates = Json.getBool(m, false, "checkBetaUpdates");
+            c.language = Json.getStr(m, "language");
+            if (c.language == null || c.language.isBlank()) c.language = "auto";
             List<Object> arr = Json.arr(m.get("accounts"));
             if (arr != null) {
                 for (Object o : arr) {
@@ -82,6 +85,7 @@ public class AppConfig {
             m.put("welcomeSeen", welcomeSeen);
             m.put("themeId", themeId);
             m.put("checkBetaUpdates", checkBetaUpdates);
+            m.put("language", language);
             List<Object> accs = new ArrayList<>();
             for (Account a : accounts) accs.add(a.toMap());
             m.put("accounts", accs);
@@ -144,6 +148,8 @@ public class AppConfig {
     public void setThemeId(String themeId) { this.themeId = themeId; }
     public boolean isCheckBetaUpdates() { return checkBetaUpdates; }
     public void setCheckBetaUpdates(boolean checkBetaUpdates) { this.checkBetaUpdates = checkBetaUpdates; }
+    public String getLanguage() { return language == null ? "auto" : language; }
+    public void setLanguage(String language) { this.language = language; }
 
     public Path resolveGameDir() {
         if (gameDir != null && !gameDir.isBlank()) return Path.of(gameDir.trim());

@@ -1,5 +1,6 @@
 package selfmc.ui;
 
+import selfmc.i18n.I18n;
 import selfmc.model.AppConfig;
 import selfmc.model.VersionInfo;
 import selfmc.model.VersionInfo.Loader;
@@ -9,6 +10,7 @@ import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
 import java.io.BufferedReader;
+import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.file.Path;
 import java.util.*;
@@ -26,13 +28,14 @@ public class VersionsPanel extends JPanel {
 
     private final JPanel listPanel = new JPanel();
     private final JTextField searchField = Theme.textField();
-    private final JLabel statusLabel = Theme.label("Готово!", 13f, Theme.MUTED);
+    private final JLabel statusLabel = Theme.label(I18n.s("versions.ready"), 13f, Theme.MUTED);
     private final JTextArea logArea = new JTextArea();
-    private final JLabel selectedLabel = Theme.title("Версия не выбрана", 18f);
-    private final JLabel selectedMeta = Theme.label("Выбери версию из списка слева, пожалуйста", 13f, Theme.MUTED);
-    private final JButton playBtn = Theme.primaryButton("▶  Играть!");
-    private final JButton installBtn = Theme.secondaryButton("Установить ^_^");
-    private final JButton cancelBtn = Theme.secondaryButton("Отмена");
+    private final JLabel selectedLabel = Theme.title(I18n.s("versions.none"), 18f);
+    private final JLabel selectedMeta = Theme.label(I18n.s("versions.pick"), 13f, Theme.MUTED);
+    private final JButton playBtn = Theme.primaryButton(I18n.s("versions.play"));
+    private final JButton installBtn = Theme.secondaryButton(I18n.s("versions.install"));
+    private final JButton vulkanBtn = Theme.secondaryButton(I18n.s("versions.install_vulkanmod"));
+    private final JButton cancelBtn = Theme.secondaryButton(I18n.s("versions.cancel"));
     private final JProgressBar progressBar = new JProgressBar(0, 100);
 
     private final AtomicBoolean busy = new AtomicBoolean(false);
@@ -69,9 +72,9 @@ public class VersionsPanel extends JPanel {
         header.setOpaque(false);
         header.setLayout(new BoxLayout(header, BoxLayout.Y_AXIS));
 
-        JLabel title = Theme.title("Версии :3", 28f);
+        JLabel title = Theme.title(I18n.s("versions.title"), 28f);
         title.setAlignmentX(Component.LEFT_ALIGNMENT);
-        JLabel sub = Theme.label("Ванильные версии и модлоадеры — в одном уютном списке. Выбирай, устанавливай и играй с удовольствием! ^_^", 14f, Theme.MUTED);
+        JLabel sub = Theme.label(I18n.s("versions.subtitle"), 14f, Theme.MUTED);
         sub.setAlignmentX(Component.LEFT_ALIGNMENT);
         header.add(title);
         header.add(Box.createVerticalStrut(6));
@@ -83,7 +86,7 @@ public class VersionsPanel extends JPanel {
         filters.setOpaque(false);
         filters.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        allFilterBtn = chip("Все :3", true);
+        allFilterBtn = chip(I18n.s("versions.all"), true);
         allFilterBtn.addActionListener(e -> { filter = null; updateFilterChips(); applyFilter(); });
         filters.add(allFilterBtn);
 
@@ -94,7 +97,7 @@ public class VersionsPanel extends JPanel {
             filters.add(b);
         }
 
-        JButton refreshBtn = Theme.secondaryButton("Обновить ^_^");
+        JButton refreshBtn = Theme.secondaryButton(I18n.s("versions.refresh"));
         refreshBtn.setBorder(new EmptyBorder(8, 14, 8, 14));
         refreshBtn.addActionListener(e -> loadVersionsAsync());
         filters.add(Box.createHorizontalStrut(8));
@@ -108,10 +111,10 @@ public class VersionsPanel extends JPanel {
         searchRow.setOpaque(false);
         searchRow.setAlignmentX(Component.LEFT_ALIGNMENT);
         searchRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 44));
-        searchField.putClientProperty("JTextField.placeholderText", "Поиск версии... :3");
-        searchField.setToolTipText("Поиск по номеру версии (например 1.20.4) ^_^");
+        searchField.putClientProperty("JTextField.placeholderText", I18n.s("versions.search"));
+        searchField.setToolTipText(I18n.s("versions.search_tooltip"));
         searchField.getDocument().addDocumentListener(new SimpleDocumentListener(this::applyFilter));
-        JLabel searchLbl = Theme.label("Поиск:", 13f, Theme.MUTED);
+        JLabel searchLbl = Theme.label(I18n.s("versions.search_label"), 13f, Theme.MUTED);
         searchRow.add(searchLbl, BorderLayout.WEST);
         searchRow.add(searchField, BorderLayout.CENTER);
         header.add(searchRow);
@@ -161,7 +164,7 @@ public class VersionsPanel extends JPanel {
 
         selectedLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
         selectedMeta.setAlignmentX(Component.LEFT_ALIGNMENT);
-        detail.add(Theme.label("Выбранная версия :3", 12f, Theme.MUTED));
+        detail.add(Theme.label(I18n.s("versions.selected"), 12f, Theme.MUTED));
         detail.add(Box.createVerticalStrut(8));
         detail.add(selectedLabel);
         detail.add(Box.createVerticalStrut(6));
@@ -175,8 +178,10 @@ public class VersionsPanel extends JPanel {
         installBtn.addActionListener(e -> installSelected());
         cancelBtn.addActionListener(e -> cancelCurrent());
         cancelBtn.setVisible(false);
+        vulkanBtn.addActionListener(e -> installVulkanModSelected());
         actions.add(playBtn);
         actions.add(installBtn);
+        actions.add(vulkanBtn);
         actions.add(cancelBtn);
         detail.add(actions);
         detail.add(Box.createVerticalStrut(10));
@@ -192,7 +197,7 @@ public class VersionsPanel extends JPanel {
         detail.add(progressBar);
         detail.add(Box.createVerticalStrut(8));
 
-        JLabel hint = Theme.label("Для Fabric/Quilt базовая vanilla установится автоматически. Мы позаботимся о тебе! ^_^", 12f, Theme.MUTED);
+        JLabel hint = Theme.label(I18n.s("versions.hint"), 12f, Theme.MUTED);
         hint.setAlignmentX(Component.LEFT_ALIGNMENT);
         detail.add(hint);
 
@@ -206,7 +211,7 @@ public class VersionsPanel extends JPanel {
         logCard.setAlignmentX(Component.LEFT_ALIGNMENT);
         JPanel logTop = new JPanel(new BorderLayout());
         logTop.setOpaque(false);
-        logTop.add(Theme.label("Лог запуска / установки (тут всё под контролем)", 12f, Theme.MUTED), BorderLayout.WEST);
+        logTop.add(Theme.label(I18n.s("versions.log_title"), 12f, Theme.MUTED), BorderLayout.WEST);
         statusLabel.setHorizontalAlignment(SwingConstants.RIGHT);
         logTop.add(statusLabel, BorderLayout.EAST);
         logCard.add(logTop, BorderLayout.NORTH);
@@ -303,7 +308,7 @@ public class VersionsPanel extends JPanel {
     private void renderList() {
         listPanel.removeAll();
         if (shownVersions.isEmpty()) {
-            JLabel empty = Theme.label("Ничего не найдено. Нажми «Обновить» или измени фильтр, пожалуйста ^_^", 13f, Theme.MUTED);
+            JLabel empty = Theme.label(I18n.s("versions.not_found"), 13f, Theme.MUTED);
             empty.setBorder(new EmptyBorder(20, 16, 20, 16));
             empty.setAlignmentX(Component.LEFT_ALIGNMENT);
             listPanel.add(empty);
@@ -315,7 +320,7 @@ public class VersionsPanel extends JPanel {
                 listPanel.add(Box.createVerticalStrut(6));
             }
             if (shownVersions.size() > limit) {
-                JLabel more = Theme.label("Показаны первые " + limit + " из " + shownVersions.size() + ". Уточни поиск, пожалуйста ^_^", 12f, Theme.MUTED);
+                JLabel more = Theme.label(I18n.s("versions.shown_first") + limit + " / " + shownVersions.size() + I18n.s("versions.refine"), 12f, Theme.MUTED);
                 more.setBorder(new EmptyBorder(8,8,8,8));
                 more.setAlignmentX(Component.LEFT_ALIGNMENT);
                 listPanel.add(more);
@@ -349,7 +354,7 @@ public class VersionsPanel extends JPanel {
         });
 
         JLabel name = Theme.label(v.getLoader() == Loader.VANILLA ? v.getGameVersion() : v.getDisplayName(), 14f, Theme.TEXT);
-        JLabel meta = Theme.label(v.getLoaderLabel() + (v.isInstalled() ? " • установлена ✓" : ""), 11f, v.isInstalled() ? Theme.ACCENT_2 : Theme.MUTED);
+        JLabel meta = Theme.label(v.getLoaderLabel() + (v.isInstalled() ? I18n.s("versions.installed") : ""), 11f, v.isInstalled() ? Theme.ACCENT_2 : Theme.MUTED);
         JPanel text = new JPanel();
         text.setOpaque(false);
         text.setLayout(new BoxLayout(text, BoxLayout.Y_AXIS));
@@ -377,6 +382,7 @@ public class VersionsPanel extends JPanel {
             case QUILT -> new Color(180, 140, 240);
             case FORGE -> new Color(130, 170, 220);
             case NEOFORGE -> new Color(240, 140, 100);
+            case CLEANROOM -> new Color(120, 220, 120);
         };
         JLabel l = new JLabel(text, SwingConstants.CENTER) {
             @Override protected void paintComponent(Graphics g) {
@@ -399,7 +405,7 @@ public class VersionsPanel extends JPanel {
         this.selected = v;
         selectedLabel.setText(v.getDisplayName());
         String meta = v.getLoaderLabel() + " • " + v.getGameVersion();
-        meta += v.isInstalled() ? " • установлена ✓" : " • не установлена (пока) :3";
+        meta += v.isInstalled() ? I18n.s("versions.installed") : I18n.s("versions.not_installed");
         selectedMeta.setText(meta);
         config.setLastVersionId(v.getId());
         config.setLastVersionLoader(v.getLoader() == null ? "VANILLA" : v.getLoader().name());
@@ -412,8 +418,9 @@ public class VersionsPanel extends JPanel {
         boolean hasAccount = config.getSelectedAccount() != null;
         playBtn.setEnabled(hasAccount && selected != null && !busy.get());
         installBtn.setEnabled(selected != null && !busy.get());
+        vulkanBtn.setEnabled(selected != null && !busy.get());
         if (!hasAccount) {
-            statusLabel.setText("Добавь аккаунт для запуска, пожалуйста :3");
+            statusLabel.setText(I18n.s("versions.add_account_first"));
         }
     }
 
@@ -435,8 +442,8 @@ public class VersionsPanel extends JPanel {
             for (VersionInfo v : versions) {
                 if (installedIds.contains(v.getId())) { v.setInstalled(true); continue; }
                 if (v.getLoader() == Loader.VANILLA && installedGameVanilla.contains(v.getGameVersion())) { v.setInstalled(true); continue; }
-                // fabric/quilt installed profiles have different id; mark by presence of any matching installed profile
-                if (v.getLoader() == Loader.FABRIC || v.getLoader() == Loader.QUILT) {
+                // modloader installed profiles may have different id; mark by presence of any matching installed profile
+                if (v.getLoader() != Loader.VANILLA) {
                     boolean found = false;
                     for (VersionInfo iv : installed) {
                         if (iv.getLoader() == v.getLoader() && Objects.equals(iv.getGameVersion(), v.getGameVersion())) { found = true; break; }
@@ -457,8 +464,8 @@ public class VersionsPanel extends JPanel {
 
     private void loadVersionsAsync() {
         if (busy.get()) return;
-        setBusy(true, "Загружаю список версий... минутку...");
-        log("Загрузка манифестов версий... :3");
+        setBusy(true, I18n.s("versions.loading_versions"));
+        log(I18n.s("versions.loading_versions"));
         bg("selfmc-version-loader", () -> {
             try {
                 List<VersionInfo> vanilla = versionService.loadVanilla(config.isShowSnapshots(), config.isShowOld());
@@ -467,6 +474,7 @@ public class VersionsPanel extends JPanel {
                 versionService.loadQuiltSupported();
                 versionService.loadForgeSupported();
                 versionService.loadNeoForgeSupported();
+                versionService.loadCleanroomSupported();
 
                 List<VersionInfo> all = new ArrayList<>();
                 // Interleave: show vanilla releases. The same tab will also include modloader entries.
@@ -476,6 +484,7 @@ public class VersionsPanel extends JPanel {
                 all.addAll(versionService.buildModloaderList(Loader.QUILT, config.isShowSnapshots(), config.isShowOld()));
                 all.addAll(versionService.buildModloaderList(Loader.FORGE, config.isShowSnapshots(), config.isShowOld()));
                 all.addAll(versionService.buildModloaderList(Loader.NEOFORGE, config.isShowSnapshots(), config.isShowOld()));
+                all.addAll(versionService.buildModloaderList(Loader.CLEANROOM, config.isShowSnapshots(), config.isShowOld()));
 
                 // Sort: by game version desc roughly, then loader
                 all.sort((a, b) -> {
@@ -490,13 +499,13 @@ public class VersionsPanel extends JPanel {
                     allVersions = all;
                     applyFilter();
                     restoreSelection();
-                    setBusy(false, "Список версий загружен! ^_^");
-                    log("Готово! Версий в каталоге: " + all.size());
+                    setBusy(false, I18n.s("versions.versions_loaded"));
+                    log(I18n.f("versions.loaded_count", all.size()));
                 });
             } catch (Exception e) {
                 SwingUtilities.invokeLater(() -> {
-                    setBusy(false, "Ошибка загрузки >_<");
-                    log("Ой, ошибка: " + e.getMessage());
+                    setBusy(false, I18n.s("versions.load_error"));
+                    log(I18n.s("versions.load_error") + ": " + e.getMessage());
                     // show cached/installed only
                     List<VersionInfo> installed = versionService.getInstalledVersions(config.resolveGameDir());
                     allVersions = new ArrayList<>(installed);
@@ -531,6 +540,7 @@ public class VersionsPanel extends JPanel {
             case QUILT -> 2;
             case FORGE -> 3;
             case NEOFORGE -> 4;
+            case CLEANROOM -> 5;
         };
     }
 
@@ -557,8 +567,8 @@ public class VersionsPanel extends JPanel {
     private void installSelected() {
         if (selected == null || busy.get() || isMinecraftRunning()) return;
         VersionInfo v = selected;
-        setBusy(true, "Установка " + v.getDisplayName() + "...");
-        log("=== Установка " + v.getDisplayName() + " ===");
+        setBusy(true, I18n.s("versions.installing") + v.getDisplayName() + "...");
+        log("=== " + I18n.s("versions.installing") + v.getDisplayName() + " ===");
         bg("selfmc-install", () -> {
             try {
                 installService.ensureVersionInstalled(v, config.resolveGameDir(), this::log);
@@ -566,14 +576,14 @@ public class VersionsPanel extends JPanel {
                 SwingUtilities.invokeLater(() -> {
                     applyFilter();
                     selectVersion(v);
-                    setBusy(false, "Установка завершена! Ура!");
-                    log("Установка завершена, всё супер: " + v.getDisplayName());
+                    setBusy(false, I18n.s("versions.install_done"));
+                    log(I18n.s("versions.install_done") + " " + v.getDisplayName());
                 });
             } catch (Exception e) {
                 SwingUtilities.invokeLater(() -> {
-                    setBusy(false, "Ошибка установки >_<");
-                    log("Ой, ошибка: " + e.getMessage());
-                    JOptionPane.showMessageDialog(this, String.valueOf(e.getMessage()), "Установка :3", JOptionPane.WARNING_MESSAGE);
+                    setBusy(false, I18n.s("versions.install_error"));
+                    log(I18n.s("versions.load_error") + ": " + e.getMessage());
+                    JOptionPane.showMessageDialog(this, String.valueOf(e.getMessage()), I18n.s("versions.installing"), JOptionPane.WARNING_MESSAGE);
                 });
             }
         }).start();
@@ -582,64 +592,65 @@ public class VersionsPanel extends JPanel {
     private void launchSelected() {
         if (selected == null || busy.get() || isMinecraftRunning()) {
             if (isMinecraftRunning()) {
-                JOptionPane.showMessageDialog(this, "Minecraft уже запущен. Дождись закрытия игры или закрой её перед новым запуском :3", "SelfMC", JOptionPane.INFORMATION_MESSAGE);
+                JOptionPane.showMessageDialog(this, I18n.s("versions.mc_running_msg"), "SelfMC", JOptionPane.INFORMATION_MESSAGE);
             }
             return;
         }
         if (config.getSelectedAccount() == null) {
-            JOptionPane.showMessageDialog(this, "Сначала добавь и выбери аккаунт во вкладке «Аккаунты», пожалуйста :3", "Нет аккаунта :<", JOptionPane.WARNING_MESSAGE);
+            JOptionPane.showMessageDialog(this, I18n.s("versions.add_account_first"), I18n.s("versions.no_account_title"), JOptionPane.WARNING_MESSAGE);
             frame.showPage("accounts");
             return;
         }
         VersionInfo v = selected;
         cancelRequested.set(false);
         runningProcess = null;
-        setBusy(true, "Подготовка к запуску... ^_^", true);
-        log("=== Запуск " + v.getDisplayName() + " ===");
+        setBusy(true, I18n.s("versions.preparing"), true);
+        log("=== Play: " + v.getDisplayName() + " ===");
         bg("selfmc-launch", () -> {
             try {
                 Path gameDir = config.resolveGameDir();
                 // install if needed
                 if (!isVersionJsonPresent(v, gameDir)) {
-                    log("Версия ещё не установлена, сейчас всё мило установим... :3");
+                    log(I18n.s("versions.installing") + v.getDisplayName() + "...");
                     installService.ensureVersionInstalled(v, gameDir, this::log);
                 }
-                if (cancelRequested.get()) throw new InterruptedException("Запуск отменён пользователем.");
+                if (cancelRequested.get()) throw new InterruptedException(I18n.s("versions.launch_cancelled"));
                 String versionId = resolveInstalledVersionId(v, gameDir);
                 if (versionId == null) versionId = v.getId();
 
                 // ensure java
                 Path versionJson = gameDir.resolve("versions").resolve(versionId).resolve(versionId + ".json");
-                int requiredJava = javaManager.requiredJavaMajor(v.getGameVersion(), versionJson);
-                log("Требуется Java: " + requiredJava);
+                String loaderHint = v.getLoader() == null ? "" : v.getLoader().name();
+                int requiredJava = javaManager.requiredJavaMajor(v.getGameVersion(), versionJson, versionId + " " + loaderHint);
+                log(I18n.f("versions.java_required", requiredJava));
                 String javaPath = javaManager.resolveJava(requiredJava, config.getJavaPath());
                 if (javaPath == null) {
-                    log("Подходящая Java не найдена. Сейчас установим автоматически, не переживай ^_^");
+                    log(I18n.s("versions.downloading_java"));
                     javaPath = javaManager.installJava(requiredJava, this::log, p -> {
                         int pct = (int) (p * 100);
                         SwingUtilities.invokeLater(() -> {
-                            statusLabel.setText("Скачивание Java: " + pct + "%");
+                            statusLabel.setText(I18n.s("versions.downloading_java") + pct + "%");
                             progressBar.setVisible(true);
                             progressBar.setIndeterminate(false);
                             progressBar.setValue(pct);
-                            progressBar.setString("Скачивание Java: " + pct + "%");
+                            progressBar.setString(I18n.s("versions.downloading_java") + pct + "%");
                         });
                     });
                 }
-                if (cancelRequested.get()) throw new InterruptedException("Запуск отменён пользователем.");
-                log("Используется Java: " + javaPath);
+                if (cancelRequested.get()) throw new InterruptedException(I18n.s("versions.launch_cancelled"));
+                log("Java: " + javaPath);
 
                 String finalVersionId = versionId;
                 String finalJavaPath = javaPath;
                 Process process = launchService.launch(config, finalVersionId, finalJavaPath, this::log,
-                        (done, total) -> setProgress("Проверка ассетов", done, total),
+                        (done, total) -> setProgress(I18n.s("versions.checking_assets"), done, total),
                         cancelRequested::get);
                 runningProcess = process;
-                log("Процесс запущен (PID " + process.pid() + "). Всё идёт отлично!");
+                log("PID " + process.pid());
 
                 final boolean hideLauncher = config.isCloseOnLaunch();
                 SwingUtilities.invokeLater(() -> {
-                    setBusy(false, "Minecraft запущен! Удачной игры! :>");
+                    setBusy(false, I18n.s("versions.game_started"));
                     if (hideLauncher) {
                         frame.hideForMinecraftLaunch();
                     }
@@ -659,27 +670,27 @@ public class VersionsPanel extends JPanel {
                     if (hideLauncher) {
                         frame.restoreFromMinecraftLaunch();
                     }
-                    log("Minecraft завершился с кодом " + code + " ^_^");
-                    setBusy(false, "Игра завершена (код " + code + "). С возвращением! ^_^");
+                    log(I18n.f("versions.game_closed", code));
+                    setBusy(false, I18n.f("versions.game_closed", code));
                 });
             } catch (InterruptedException e) {
                 SwingUtilities.invokeLater(() -> {
-                    setBusy(false, "Запуск отменён :3");
-                    log("Запуск отменён пользователем.");
+                    setBusy(false, I18n.s("versions.launch_cancelled"));
+                    log(I18n.s("versions.launch_cancelled"));
                 });
             } catch (Exception e) {
                 if (cancelRequested.get()) {
                     SwingUtilities.invokeLater(() -> {
-                        setBusy(false, "Запуск отменён :3");
-                        log("Запуск отменён пользователем.");
+                        setBusy(false, I18n.s("versions.launch_cancelled"));
+                        log(I18n.s("versions.launch_cancelled"));
                     });
                     return;
                 }
                 SwingUtilities.invokeLater(() -> {
-                    setBusy(false, "Ошибка запуска >_<");
-                    log("Ой, ошибка: " + e.getMessage());
+                    setBusy(false, I18n.s("versions.launch_error"));
+                    log(I18n.s("versions.load_error") + ": " + e.getMessage());
                     e.printStackTrace();
-                    JOptionPane.showMessageDialog(this, String.valueOf(e.getMessage()), "Ошибка запуска >_<", JOptionPane.ERROR_MESSAGE);
+                    JOptionPane.showMessageDialog(this, String.valueOf(e.getMessage()), I18n.s("versions.launch_error"), JOptionPane.ERROR_MESSAGE);
                 });
             } finally {
                 runningProcess = null;
@@ -723,9 +734,10 @@ public class VersionsPanel extends JPanel {
         boolean mcRunning = isMinecraftRunning();
         playBtn.setEnabled(!b && !mcRunning && selected != null && config.getSelectedAccount() != null);
         installBtn.setEnabled(!b && !mcRunning && selected != null);
+        vulkanBtn.setEnabled(!b && !mcRunning && selected != null);
         cancelBtn.setVisible(b && canCancel);
         cancelBtn.setEnabled(b && canCancel);
-        playBtn.setText(mcRunning ? "Minecraft уже запущен" : (b ? "Подожди немного... ^_^" : "▶  Играть!"));
+        playBtn.setText(mcRunning ? I18n.s("versions.mc_running") : (b ? I18n.s("versions.wait") : I18n.s("versions.play")));
         if (!b) {
             cancelRequested.set(false);
             progressBar.setVisible(false);
@@ -739,11 +751,88 @@ public class VersionsPanel extends JPanel {
         return p != null && p.isAlive();
     }
 
+    private void installVulkanModSelected() {
+        if (selected == null || busy.get() || isMinecraftRunning()) return;
+        VersionInfo v = selected;
+        String loader = switch (v.getLoader()) {
+            case FABRIC -> "fabric";
+            case QUILT -> "quilt";
+            case NEOFORGE -> "neoforge";
+            case FORGE -> "forge";
+            default -> null;
+        };
+        if (loader == null) {
+            JOptionPane.showMessageDialog(this, I18n.f("versions.vulkanmod_loader_unsupported", v.getLoaderLabel()),
+                    "VulkanMod", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        String gameVersion = v.getGameVersion();
+        setBusy(true, I18n.s("versions.vulkanmod_installing"));
+        log("=== VulkanMod (" + loader + ", " + gameVersion + ") ===");
+        bg("selfmc-vulkanmod", () -> {
+            try {
+                DownloadService dl = new DownloadService();
+                String loadersParam = java.net.URLEncoder.encode("[\"" + loader + "\"]", java.nio.charset.StandardCharsets.UTF_8);
+                String gvParam = java.net.URLEncoder.encode("[\"" + gameVersion + "\"]", java.nio.charset.StandardCharsets.UTF_8);
+                String url = "https://api.modrinth.com/v2/project/vulkanmod/version?loaders=" + loadersParam + "&game_versions=" + gvParam;
+                log(I18n.s("versions.vulkanmod_searching"));
+                String json = dl.getString(url);
+                Object root = selfmc.util.Json.parse(json);
+                java.util.List<Object> arr = selfmc.util.Json.arr(root);
+                if (arr == null || arr.isEmpty()) {
+                    throw new IOException(I18n.f("versions.vulkanmod_not_found", gameVersion, loader));
+                }
+                Map<String, Object> ver = selfmc.util.Json.obj(arr.get(0));
+                if (ver == null) throw new IOException(I18n.f("versions.vulkanmod_not_found", gameVersion, loader));
+                String versionNumber = selfmc.util.Json.getStr(ver, "version_number");
+                java.util.List<Object> files = selfmc.util.Json.arr(ver.get("files"));
+                if (files == null || files.isEmpty()) throw new IOException(I18n.s("versions.vulkanmod_no_file"));
+                Map<String, Object> chosen = null;
+                for (Object fo : files) {
+                    Map<String, Object> fm = selfmc.util.Json.obj(fo);
+                    if (fm == null) continue;
+                    if (selfmc.util.Json.bool(fm.get("primary"), false)) { chosen = fm; break; }
+                    if (chosen == null) chosen = fm;
+                }
+                if (chosen == null) throw new IOException(I18n.s("versions.vulkanmod_no_file"));
+                String fileUrl = selfmc.util.Json.getStr(chosen, "url");
+                String fileName = selfmc.util.Json.getStr(chosen, "filename");
+                if (fileUrl == null || fileName == null) throw new IOException(I18n.s("versions.vulkanmod_no_file"));
+
+                Path modsDir = config.resolveGameDir().resolve("mods");
+                java.nio.file.Files.createDirectories(modsDir);
+                Path target = modsDir.resolve(fileName);
+                log(I18n.f("versions.vulkanmod_downloading", fileName));
+                dl.downloadToFile(fileUrl, target, p -> {
+                    int pct = (int) Math.round(p * 100);
+                    SwingUtilities.invokeLater(() -> {
+                        progressBar.setVisible(true);
+                        progressBar.setIndeterminate(false);
+                        progressBar.setValue(pct);
+                        progressBar.setString("VulkanMod " + pct + "%");
+                        statusLabel.setText(I18n.s("versions.vulkanmod_installing"));
+                    });
+                }, cancelRequested::get);
+                SwingUtilities.invokeLater(() -> {
+                    setBusy(false, I18n.s("versions.vulkanmod_done"));
+                    log(I18n.f("versions.vulkanmod_done_path", target.toString()));
+                    JOptionPane.showMessageDialog(this, I18n.f("versions.vulkanmod_done_path", target.toString()), "VulkanMod", JOptionPane.INFORMATION_MESSAGE);
+                });
+            } catch (Exception e) {
+                SwingUtilities.invokeLater(() -> {
+                    setBusy(false, I18n.s("versions.vulkanmod_error"));
+                    log(I18n.s("versions.vulkanmod_error") + ": " + e.getMessage());
+                    JOptionPane.showMessageDialog(this, String.valueOf(e.getMessage()), "VulkanMod", JOptionPane.WARNING_MESSAGE);
+                });
+            }
+        }).start();
+    }
+
     private void cancelCurrent() {
         if (!busy.get()) return;
         cancelRequested.set(true);
-        log("Запрошена отмена... :3");
-        statusLabel.setText("Отменяем...");
+        log(I18n.s("versions.cancel_requested"));
+        statusLabel.setText(I18n.s("versions.cancelling"));
         cancelBtn.setEnabled(false);
         Process p = runningProcess;
         if (p != null && p.isAlive()) {
